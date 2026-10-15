@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Frequently Asked Questions - Imovexa{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      
+      <div class="text-center mb-5">
+        <h2 class="display-6 fw-bold mb-2">Frequently Asked Questions</h2>
+        <p class="text-muted">Answers to common questions for public visitors and prospective coordinators</p>
+      </div>
+
+      <div class="accordion shadow-sm rounded-4 overflow-hidden" id="faqAccordion">
+        
+        <!-- FAQ 1 -->
+        <div class="accordion-item border-0 border-bottom">
+          <h2 class="accordion-header">
+            <button class="accordion-button fw-bold text-dark py-3" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+              Do I need to create an account to search for houses or cars?
+            </button>
+          </h2>
+          <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+            <div class="accordion-body text-secondary">
+              No! Public visitors can freely search listings by neighborhood (like Chirak or Bonapriso), view all photographs, examine prices and specs, and submit visit requests without needing an account.
+            </div>
+          </div>
+        </div>
+
+        <!-- FAQ 2 -->
+        <div class="accordion-item border-0 border-bottom">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed fw-bold text-dark py-3" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+              How does the physical visit or test drive appointment work?
+            </button>
+          </h2>
+          <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body text-secondary">
+              When viewing any listing, check the <strong>"Schedule an In-Person Visit"</strong> box, pick your preferred date and time slot (Morning, Afternoon, etc.), and send the request. The inquiry enters our Head of Department (HOD) central inbox and is assigned to a designated support staff member or coordinator who will confirm the meeting with you via WhatsApp or phone.
+            </div>
+          </div>
+        </div>
+
+        <!-- FAQ 3 -->
+        <div class="accordion-item border-0 border-bottom">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed fw-bold text-dark py-3" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+              How can I become an approved listing coordinator?
+            </button>
+          </h2>
+          <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body text-secondary">
+              Click on the <strong>"Become a Coordinator"</strong> button, complete the registration form with your name, phone number, and experience notes. Your application will be reviewed by the Head of Department (HOD). Once approved, you can log in, publish your listings, and manage inquiries.
+            </div>
+          </div>
+        </div>
+
+        <!-- FAQ 4 -->
+        <div class="accordion-item border-0 border-bottom">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed fw-bold text-dark py-3" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+              What do the different listing statuses mean?
+            </button>
+          </h2>
+          <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body text-secondary">
+              <ul>
+                <li><strong>Available:</strong> The property or vehicle is ready for rent or purchase.</li>
+                <li><strong>Reserved:</strong> A customer has paid a deposit or reserved it.</li>
+                <li><strong>Rented / Sold:</strong> The transaction is completed and the listing is excluded from available search results so customers don't waste time.</li>
+                <li><strong>Draft / Unavailable:</strong> Hidden from the public until ready.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- FAQ 5 -->
+        <div class="accordion-item border-0">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed fw-bold text-dark py-3" type="button" data-bs-toggle="collapse" data-bs-target="#faq5">
+              Can one coordinator see another coordinator's private dashboard?
+            </button>
+          </h2>
+          <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body text-secondary">
+              No. Our system enforces strict server-side authorization. Coordinators can only view and edit their own listings and the customer conversations assigned specifically to them. Only the Head of Department has overarching administrative visibility.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

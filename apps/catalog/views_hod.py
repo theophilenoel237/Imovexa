@@ -1,0 +1,134 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+from django.utils import timezone
+from django.core.paginator import Paginator
+
+from .models import Listing, Category, SubCategory
+from .forms import CategoryForm, SubCategoryForm
+from apps.accounts.models import CustomUser
+from apps.accounts.permissions import hod_required
+from apps.core.models import ActivityLog
+
+
+@hod_required
+def hod_all_listings_view(request):
+    """
+    HOD View: Oversee every listing across all coordinators in the platform.
+    Filter by coordinator, category, status, and search term.
+    """
+    status_filter = request.GET.get('status', 'all')
+    coordinator_id = request.GET.get('coordinator', '')
+    category_id = request.GET.get('category', '')
+    q = request.GET.get('q', '').strip()
+
+    listings = Listing.objects.select_related('coordinator', 'category', 'subcategory', 'location').prefetch_related('images').order_by('-created_at')
+
+    if status_filter != 'all':
+        listings = listings.filter(status=status_filter.upper())
+
+    if coordinator_id:
+        listings = listings.filter(coordinator_id=coordinator_id)
+
+    if category_id:
+        listings = listings.filter(category_id=category_id)
+
+    if q:
+        listings = listings.filter(title__icontains=q) | listings.filter(reference_code__icontains=q)
+
+    # Coordinators and categories for filters
+    coordinators = CustomUser.objects.filter(role=CustomUser.Role.COORDINATOR).order_by('full_name')
+    categories = Category.objects.all().order_by('name')
+
+    # Pagination
+    paginator = Paginator(listings, 20)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+
+    # Global counts
+    stats = {
+        'total': Listing.objects.count(),
+        'available': Listing.objects.filter(status=Listing.Status.AVAILABLE).count(),
+        'rented': Listing.objects.filter(status=Listing.Status.RENTED).count(),
+        'sold': Listing.objects.filter(status=Listing.Status.SOLD).count(),
+        'reserved': Listing.objects.filter(status=Listing.Status.RESERVED).count(),
+        'draft': Listing.objects.filter(status=Listing.Status.DRAFT).count(),
+        'unavailable': Listing.objects.filter(status=Listing.Status.UNAVAILABLE).count(),
+    }
+
+    return render(request, 'hod/all_listings.html', {
+        'page_obj': page_obj,
+        'stats': stats,
+        'coordinators': coordinators,
+        'categories': categories,
+        'selected_status': status_filter,
+        'selected_coordinator': coordinator_id,
+        'selected_category': category_id,
+        'selected_q': q,
+    })
+
+
+@hod_required
+def hod_listing_toggle_featured_view(request, listing_id):
+    """Toggle a listing as featured on the public homepage."""
+    listing = get_object_or_404(Listing, id=listing_id)
+    listing.is_featured = not listing.is_featured
+    listing.save(update_fields=['is_featured'])
+
+    state = "featured" if listing.is_featured else "unfeatured"
+    ActivityLog.log(
+        actor=request.user,
+        action='LISTING_FEATURE_TOGGLE',
+        details=f"HOD set listing {listing.reference_code} to {state}.",
+        request=request
+    )
+    messages.success(request, f"Listing {listing.reference_code} is now {state}.")
+    return redirect(request.META.get('HTTP_REFERER') or 'catalog:hod_all_listings')
+
+
+# ==========================================
+# Category & Subcategory Administration
+# ==========================================
+
+@hod_required
+def hod_categories_list_view(request):
+    """List all categories and subcategories with creation form."""
+    categories = Category.objects.prefetch_related('subcategories').all()
+    category_form = CategoryForm()
+    subcategory_form = SubCategoryForm()
+
+    if request.method == 'POST':
+        if 'create_category' in request.POST:
+            category_form = CategoryForm(request.POST)
+            if category_form.is_valid():
+                cat = category_form.save()
+                ActivityLog.log(actor=request.user, action='CATEGORY_CREATED', details=f"Created category {cat.name}", request=request)
+                messages.success(request, f"Category '{cat.name}' created.")
+                return redirect('catalog:hod_categories')
+        elif 'create_subcategory' in request.POST:
+            subcategory_form = SubCategoryForm(request.POST)
+            if subcategory_form.is_valid():
+                sub = subcategory_form.save()
+                ActivityLog.log(actor=request.user, action='SUBCATEGORY_CREATED', details=f"Created subcategory {sub.name}", request=request)
+                messages.success(request, f"Subcategory '{sub.name}' added to {sub.category.name}.")
+                return redirect('catalog:hod_categories')
+
+    return render(request, 'hod/categories_list.html', {
+        'categories': categories,
+        'category_form': category_form,
+        'subcategory_form': subcategory_form,
+    })
+
+
+@hod_required
+def hod_category_edit_view(request, category_id):
+    """Edit a main category."""
+    category = get_object_or_404(Category, id=category_id)
+    if request.method == 'POST':
+        form = CategoryForm(request.POST, instance=category)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Category '{category.name}' updated.")
+            return redirect('catalog:hod_categories')
+    else:
+        form = CategoryForm(instance=category)
+    return render(request, 'hod/category_form.html', {'form': form, 'category': category})

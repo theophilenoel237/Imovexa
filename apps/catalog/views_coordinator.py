@@ -1,0 +1,246 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.utils import timezone
+from django.db import transaction
+
+from .models import Listing, Location, ListingImage, Category, SubCategory
+from .forms import ListingForm, LocationForm, ListingPhotosUploadForm
+from apps.accounts.permissions import coordinator_required
+from apps.core.models import ActivityLog
+
+
+@coordinator_required
+def coordinator_listings_list_view(request):
+    """
+    Coordinator's private dashboard view of their own listings.
+    Allows filtering by status (Available, Draft, Reserved, Rented, Sold, Unavailable).
+    """
+    status_filter = request.GET.get('status', 'all')
+    listings = Listing.objects.filter(coordinator=request.user).select_related('category', 'subcategory', 'location').prefetch_related('images')
+
+    if status_filter != 'all':
+        listings = listings.filter(status=status_filter.upper())
+
+    # Count statistics for this coordinator only
+    stats = {
+        'all': Listing.objects.filter(coordinator=request.user).count(),
+        'available': Listing.objects.filter(coordinator=request.user, status=Listing.Status.AVAILABLE).count(),
+        'reserved': Listing.objects.filter(coordinator=request.user, status=Listing.Status.RESERVED).count(),
+        'rented': Listing.objects.filter(coordinator=request.user, status=Listing.Status.RENTED).count(),
+        'sold': Listing.objects.filter(coordinator=request.user, status=Listing.Status.SOLD).count(),
+        'draft': Listing.objects.filter(coordinator=request.user, status=Listing.Status.DRAFT).count(),
+        'unavailable': Listing.objects.filter(coordinator=request.user, status=Listing.Status.UNAVAILABLE).count(),
+    }
+
+    return render(request, 'coordinator/listings_list.html', {
+        'listings': listings,
+        'status_filter': status_filter,
+        'stats': stats,
+    })
+
+
+@coordinator_required
+def coordinator_listing_create_view(request):
+    """
+    Create a new property or vehicle listing.
+    Combines listing information, location attributes, and photo uploads in a clean UI.
+    """
+    if request.method == 'POST':
+        listing_form = ListingForm(request.POST)
+        location_form = LocationForm(request.POST)
+        photos_form = ListingPhotosUploadForm(request.POST, request.FILES)
+
+        if listing_form.is_valid() and location_form.is_valid() and photos_form.is_valid():
+            with transaction.atomic():
+                # Save location first
+                location = location_form.save()
+
+                # Save listing with coordinator ownership
+                listing = listing_form.save(commit=False)
+                listing.coordinator = request.user
+                listing.location = location
+                listing.save()
+
+                # Process uploaded images
+                files = request.FILES.getlist('photos')
+                for idx, file in enumerate(files):
+                    ListingImage.objects.create(
+                        listing=listing,
+                        image=file,
+                        is_primary=(idx == 0),
+                        sort_order=idx
+                    )
+
+                ActivityLog.log(
+                    actor=request.user,
+                    action='LISTING_CREATED',
+                    details=f"Coordinator {request.user.full_name} created listing {listing.reference_code} ({listing.title}).",
+                    request=request
+                )
+
+                messages.success(request, f"Listing '{listing.title}' ({listing.reference_code}) created successfully!")
+                return redirect('catalog:coordinator_listings')
+    else:
+        listing_form = ListingForm()
+        location_form = LocationForm()
+        photos_form = ListingPhotosUploadForm()
+
+    return render(request, 'coordinator/listing_form.html', {
+        'listing_form': listing_form,
+        'location_form': location_form,
+        'photos_form': photos_form,
+        'action_title': 'Add New Listing',
+    })
+
+
+@coordinator_required
+def coordinator_listing_edit_view(request, listing_id):
+    """
+    Edit an existing listing.
+    STRICT OBJECT-LEVEL PERMISSION:
+    Coordinator can only edit their OWN listing. HOD can edit any listing.
+    """
+    if request.user.is_hod:
+        listing = get_object_or_404(Listing, id=listing_id)
+    else:
+        listing = get_object_or_404(Listing, id=listing_id)
+        if listing.coordinator != request.user:
+            ActivityLog.log(
+                actor=request.user,
+                action='UNAUTHORIZED_ACCESS_ATTEMPT',
+                details=f"User {request.user.email} attempted to edit listing {listing.reference_code} owned by {listing.coordinator.email}.",
+                request=request
+            )
+            messages.error(request, "Permission denied: You cannot edit another coordinator's listing.")
+            raise PermissionDenied("You do not own this listing.")
+
+    location = listing.location
+
+    if request.method == 'POST':
+        listing_form = ListingForm(request.POST, instance=listing)
+        location_form = LocationForm(request.POST, instance=location)
+        photos_form = ListingPhotosUploadForm(request.POST, request.FILES)
+
+        if listing_form.is_valid() and location_form.is_valid() and photos_form.is_valid():
+            with transaction.atomic():
+                location_form.save()
+                listing = listing_form.save()
+
+                # Process newly uploaded photos
+                files = request.FILES.getlist('photos')
+                has_existing_images = listing.images.exists()
+                for idx, file in enumerate(files):
+                    ListingImage.objects.create(
+                        listing=listing,
+                        image=file,
+                        is_primary=(not has_existing_images and idx == 0),
+                        sort_order=listing.images.count() + idx
+                    )
+
+                ActivityLog.log(
+                    actor=request.user,
+                    action='LISTING_UPDATED',
+                    details=f"Listing {listing.reference_code} was updated by {request.user.full_name}.",
+                    request=request
+                )
+
+                messages.success(request, f"Listing '{listing.title}' updated successfully.")
+                if request.user.is_hod and listing.coordinator != request.user:
+                    return redirect('catalog:hod_all_listings')
+                return redirect('catalog:coordinator_listings')
+    else:
+        listing_form = ListingForm(instance=listing)
+        location_form = LocationForm(instance=location)
+        photos_form = ListingPhotosUploadForm()
+
+    return render(request, 'coordinator/listing_form.html', {
+        'listing': listing,
+        'listing_form': listing_form,
+        'location_form': location_form,
+        'photos_form': photos_form,
+        'action_title': f'Edit Listing: {listing.reference_code}',
+    })
+
+
+@coordinator_required
+def coordinator_listing_status_update_view(request, listing_id):
+    """
+    Quick status transition view for coordinators.
+    Allows changing status to: AVAILABLE, RESERVED, RENTED, SOLD, UNAVAILABLE, ARCHIVED.
+    Validates ownership strictly.
+    """
+    if request.user.is_hod:
+        listing = get_object_or_404(Listing, id=listing_id)
+    else:
+        listing = get_object_or_404(Listing, id=listing_id, coordinator=request.user)
+
+    if request.method == 'POST':
+        new_status = request.POST.get('status')
+        if new_status in dict(Listing.Status.choices):
+            old_status = listing.get_status_display()
+            listing.status = new_status
+            listing.status_changed_at = timezone.now()
+            listing.save(update_fields=['status', 'status_changed_at'])
+
+            ActivityLog.log(
+                actor=request.user,
+                action='LISTING_STATUS_CHANGED',
+                details=f"Listing {listing.reference_code} status changed from {old_status} to {listing.get_status_display()} by {request.user.full_name}.",
+                request=request
+            )
+            messages.success(request, f"Status of {listing.reference_code} changed to {listing.get_status_display()}.")
+
+    # Redirect back to referring page or listings list
+    next_url = request.META.get('HTTP_REFERER')
+    return redirect(next_url or 'catalog:coordinator_listings')
+
+
+@coordinator_required
+def coordinator_listing_delete_view(request, listing_id):
+    """
+    Safe deletion confirmation view.
+    Ensures coordinator only deletes their own listings.
+    """
+    if request.user.is_hod:
+        listing = get_object_or_404(Listing, id=listing_id)
+    else:
+        listing = get_object_or_404(Listing, id=listing_id)
+        if listing.coordinator != request.user:
+            messages.error(request, "Permission denied: You cannot delete another coordinator's listing.")
+            raise PermissionDenied("You do not own this listing.")
+
+    if request.method == 'POST':
+        title = listing.title
+        ref = listing.reference_code
+        listing.delete()
+
+        ActivityLog.log(
+            actor=request.user,
+            action='LISTING_DELETED',
+            details=f"Listing {ref} ('{title}') deleted by {request.user.full_name}.",
+            request=request
+        )
+        messages.success(request, f"Listing '{title}' ({ref}) has been permanently deleted.")
+        if request.user.is_hod and listing.coordinator != request.user:
+            return redirect('catalog:hod_all_listings')
+        return redirect('catalog:coordinator_listings')
+
+    return render(request, 'coordinator/listing_confirm_delete.html', {'listing': listing})
+
+
+@coordinator_required
+def coordinator_image_delete_view(request, image_id):
+    """Delete a specific image from a listing."""
+    image = get_object_or_404(ListingImage, id=image_id)
+    listing = image.listing
+
+    # Permission check
+    if not request.user.is_hod and listing.coordinator != request.user:
+        raise PermissionDenied("You do not own this listing.")
+
+    if request.method == 'POST':
+        image.delete()
+        messages.info(request, "Photograph removed.")
+
+    return redirect('catalog:coordinator_listing_edit', listing_id=listing.id)

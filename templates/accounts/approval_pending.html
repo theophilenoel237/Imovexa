@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Application Received - Approval Pending - Imovexa{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+      <div class="card border-0 shadow-lg rounded-4 p-5 text-center bg-white">
+        <div class="mb-3">
+          <div class="rounded-circle bg-warning-subtle text-warning d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px; font-size: 2.5rem;">
+            <i class="bi bi-hourglass-split"></i>
+          </div>
+        </div>
+
+        <h3 class="fw-bold mb-2">Registration Submitted!</h3>
+        <span class="badge bg-warning text-dark px-3 py-1 rounded-pill mb-3">Pending HOD Review</span>
+
+        <p class="text-muted mb-4">
+          Thank you for registering as a coordinator on <strong>Imovexa</strong>. Your application has been logged into the central system and is awaiting approval by the Head of Department (HOD).
+        </p>
+
+        <div class="p-3 bg-light rounded-3 text-start mb-4 small">
+          <strong class="d-block mb-1 text-primary"><i class="bi bi-info-circle me-1"></i>Next Steps:</strong>
+          <ul class="mb-0 ps-3 text-secondary">
+            <li>The HOD reviews your coordinator application and credentials.</li>
+            <li>Once approved and activated, you will be able to log in to your private workspace.</li>
+            <li>You will then be able to publish houses, land, vehicles, and respond to inquiries.</li>
+          </ul>
+        </div>
+
+        <div class="d-flex justify-content-center gap-2">
+          <a href="{% url 'catalog:home' %}" class="btn btn-primary px-4">
+            <i class="bi bi-house me-1"></i> Browse Marketplace
+          </a>
+          <a href="{% url 'accounts:login' %}" class="btn btn-outline-secondary px-4">
+            Sign In Page
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

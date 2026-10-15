@@ -1,0 +1,402 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}{{ listing.title }} - Imovexa{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <!-- Breadcrumbs & Reference -->
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'catalog:home' %}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'catalog:search' %}?category={{ listing.category.slug }}">{{ listing.category.name }}</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'catalog:search' %}?subcategory={{ listing.subcategory.slug }}">{{ listing.subcategory.name }}</a></li>
+      <li class="breadcrumb-item active text-truncate" aria-current="page" style="max-width: 300px;">{{ listing.title }}</li>
+    </ol>
+  </nav>
+
+  <!-- Title & Status Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="badge {% if listing.listing_type == 'RENT' %}bg-primary{% else %}bg-dark{% endif %} fs-6 px-3 py-1">
+          {{ listing.get_listing_type_display }}
+        </span>
+        {% if listing.status == 'AVAILABLE' %}
+          <span class="badge badge-status-available px-3 py-1">Available</span>
+        {% elif listing.status == 'RESERVED' %}
+          <span class="badge badge-status-reserved px-3 py-1">Reserved</span>
+        {% elif listing.status == 'RENTED' %}
+          <span class="badge badge-status-rented px-3 py-1">Rented</span>
+        {% elif listing.status == 'SOLD' %}
+          <span class="badge badge-status-sold px-3 py-1">Sold</span>
+        {% else %}
+          <span class="badge bg-secondary px-3 py-1">{{ listing.get_status_display }}</span>
+        {% endif %}
+        <span class="text-muted small">Ref: <code>{{ listing.reference_code }}</code></span>
+      </div>
+      <h2 class="fw-bold mb-1">{{ listing.title }}</h2>
+      <p class="text-muted d-flex align-items-center gap-1 mb-0">
+        <i class="bi bi-geo-alt-fill text-danger"></i>
+        <span>{{ listing.location.quarter_or_neighborhood }}, {{ listing.location.city }}, {{ listing.location.country }}</span>
+        {% if listing.location.nearby_landmark %}
+          <span class="ms-1">({{ listing.location.nearby_landmark }})</span>
+        {% endif %}
+      </p>
+    </div>
+
+    <!-- Price Card -->
+    <div class="text-lg-end bg-white border rounded-3 p-3 shadow-sm">
+      <div class="small text-muted text-uppercase fw-bold">Asking Price</div>
+      <div class="fs-2 fw-bold text-primary">{{ listing.formatted_price }}</div>
+      {% if listing.is_price_negotiable %}
+        <span class="badge bg-light text-success border border-success"><i class="bi bi-check-circle me-1"></i>Negotiable</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Left Column: Gallery & Details -->
+    <div class="col-lg-8">
+      
+      <!-- Photo Gallery -->
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white p-2">
+        <div class="detail-gallery-main mb-2">
+          {% if listing.primary_image %}
+            <img id="main-gallery-image" src="{{ listing.primary_image.image.url }}" alt="{{ listing.title }}">
+          {% else %}
+            <div class="d-flex align-items-center justify-content-center h-100 bg-light text-muted">
+              <i class="bi bi-image fs-1 opacity-50"></i>
+            </div>
+          {% endif %}
+        </div>
+
+        {% if listing.images.count > 1 %}
+          <div class="row g-2 px-1">
+            {% for img in listing.images.all %}
+              <div class="col-2">
+                <div class="detail-gallery-thumb {% if forloop.first %}active{% endif %}" data-full-img="{{ img.image.url }}">
+                  <img src="{{ img.image.url }}" alt="Thumbnail {{ forloop.counter }}">
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Key Specifications Card -->
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+        <h4 class="fw-bold mb-3"><i class="bi bi-card-checklist me-2 text-primary"></i>Specifications</h4>
+
+        {% if listing.is_vehicle %}
+          <!-- Vehicle Specifications -->
+          <div class="row g-3">
+            <div class="col-md-4 col-6">
+              <div class="p-2 border rounded bg-light">
+                <small class="text-muted d-block">Make / Brand</small>
+                <strong>{{ listing.vehicle_make|default:"Not specified" }}</strong>
+              </div>
+            </div>
+            <div class="col-md-4 col-6">
+              <div class="p-2 border rounded bg-light">
+                <small class="text-muted d-block">Model</small>
+                <strong>{{ listing.vehicle_model|default:"Not specified" }}</strong>
+              </div>
+            </div>
+            <div class="col-md-4 col-6">
+              <div class="p-2 border rounded bg-light">
+                <small class="text-muted d-block">Year</small>
+                <strong>{{ listing.vehicle_year|default:"Not specified" }}</strong>
+              </div>
+            </div>
+            <div class="col-md-4 col-6">
+              <div class="p-2 border rounded bg-light">
+                <small class="text-muted d-block">Mileage</small>
+                <strong>{{ listing.mileage_km|default:"0" }} km</strong>
+              </div>
+            </div>
+            <div class="col-md-4 col-6">
+              <div class="p-2 border rounded bg-light">
+                <small class="text-muted d-block">Transmission</small>
+                <strong>{{ listing.get_transmission_display|default:"Automatic" }}</strong>
+              </div>
+            </div>
+            <div class="col-md-4 col-6">
+              <div class="p-2 border rounded bg-light">
+                <small class="text-muted d-block">Fuel Type</small>
+                <strong>{{ listing.get_fuel_type_display|default:"Petrol" }}</strong>
+              </div>
+            </div>
+          </div>
+
+        {% elif listing.is_land %}
+          <!-- Land Specifications -->
+          <div class="row g-3">
+            <div class="col-md-4 col-6">
+              <div class="p-2 border rounded bg-light">
+                <small class="text-muted d-block">Surface Area</small>
+                <strong>{{ listing.land_size_sqm|default:"N/A" }} m²</strong>
+              </div>
+            </div>
+            <div class="col-md-4 col-6">
+              <div class="p-2 border rounded bg-light">
+                <small class="text-muted d-block">Land Title (Titre Foncier)</small>
+                <strong>{% if listing.has_land_title %}<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Available</span>{% else %}<span class="text-muted">In Process / None</span>{% endif %}</strong>
+              </div>
+            </div>
+            <div class="col-md-4 col-6">
+              <div class="p-2 border rounded bg-light">
+                <small class="text-muted d-block">Zoning</small>
+                <strong>{{ listing.zoning_type|default:"Residential / Mixed" }}</strong>
+              </div>
+            </div>
+          </div>
+
+        {% else %}
+          <!-- Property Specifications -->
+          <div class="row g-3">
+            {% if listing.bedrooms is not None %}
+              <div class="col-md-3 col-6">
+                <div class="p-2 border rounded bg-light">
+                  <small class="text-muted d-block"><i class="bi bi-door-closed me-1"></i>Bedrooms</small>
+                  <strong>{{ listing.bedrooms }}</strong>
+                </div>
+              </div>
+            {% endif %}
+            {% if listing.bathrooms is not None %}
+              <div class="col-md-3 col-6">
+                <div class="p-2 border rounded bg-light">
+                  <small class="text-muted d-block"><i class="bi bi-droplet me-1"></i>Bathrooms</small>
+                  <strong>{{ listing.bathrooms }}</strong>
+                </div>
+              </div>
+            {% endif %}
+            {% if listing.living_rooms is not None %}
+              <div class="col-md-3 col-6">
+                <div class="p-2 border rounded bg-light">
+                  <small class="text-muted d-block"><i class="bi bi-tv me-1"></i>Living Rooms</small>
+                  <strong>{{ listing.living_rooms }}</strong>
+                </div>
+              </div>
+            {% endif %}
+            {% if listing.surface_area_sqm %}
+              <div class="col-md-3 col-6">
+                <div class="p-2 border rounded bg-light">
+                  <small class="text-muted d-block"><i class="bi bi-arrows-fullscreen me-1"></i>Area (m²)</small>
+                  <strong>{{ listing.surface_area_sqm }} m²</strong>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Property Amenities / Badges -->
+          <div class="mt-3 pt-3 border-top d-flex flex-wrap gap-2">
+            {% if listing.has_water_borehole %}
+              <span class="badge bg-light text-dark border p-2"><i class="bi bi-droplet-fill text-primary me-1"></i>Water Borehole (Forage)</span>
+            {% endif %}
+            {% if listing.has_electricity_meter %}
+              <span class="badge bg-light text-dark border p-2"><i class="bi bi-lightning-charge-fill text-warning me-1"></i>Dedicated Electricity Meter</span>
+            {% endif %}
+            {% if listing.has_parking %}
+              <span class="badge bg-light text-dark border p-2"><i class="bi bi-p-square-fill text-info me-1"></i>Parking / Garage</span>
+            {% endif %}
+            {% if listing.is_furnished %}
+              <span class="badge bg-light text-dark border p-2"><i class="bi bi-lamp-fill text-secondary me-1"></i>Fully Furnished</span>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Description Section -->
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+        <h4 class="fw-bold mb-3"><i class="bi bi-text-paragraph me-2 text-primary"></i>Description</h4>
+        <div class="text-secondary lh-lg" style="white-space: pre-line;">
+          {{ listing.description }}
+        </div>
+      </div>
+
+      <!-- Geographical Location & Interactive Map -->
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill me-2 text-danger"></i>Location & Directions</h4>
+          <a href="{{ listing.location.google_maps_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-danger rounded-pill">
+            <i class="bi bi-google me-1"></i> Open in Google Maps
+          </a>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            <div class="p-2 bg-light rounded border">
+              <span class="text-muted small">Quarter / Neighborhood:</span>
+              <strong class="d-block">{{ listing.location.quarter_or_neighborhood }}</strong>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-2 bg-light rounded border">
+              <span class="text-muted small">City / Town:</span>
+              <strong class="d-block">{{ listing.location.city }}, {{ listing.location.country }}</strong>
+            </div>
+          </div>
+          {% if listing.location.nearby_landmark %}
+            <div class="col-12">
+              <div class="p-2 bg-light rounded border">
+                <span class="text-muted small">Landmark / Proximity:</span>
+                <strong class="d-block text-dark">{{ listing.location.nearby_landmark }}</strong>
+              </div>
+            </div>
+          {% endif %}
+          {% if listing.location.is_exact_address_hidden %}
+            <div class="col-12">
+              <div class="alert alert-info py-2 small mb-0 d-flex align-items-center gap-2">
+                <i class="bi bi-shield-lock-fill fs-5"></i>
+                <span>Exact door number / street is kept private for security. It will be provided upon visit appointment confirmation.</span>
+              </div>
+            </div>
+          {% elif listing.location.street_address %}
+            <div class="col-12">
+              <div class="p-2 bg-light rounded border">
+                <span class="text-muted small">Street Address:</span>
+                <strong class="d-block">{{ listing.location.street_address }}</strong>
+              </div>
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Interactive Map Element -->
+        <div id="leaflet-map" class="shadow-sm border"></div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Inquiry / Appointment Form & Coordinator Contact -->
+    <div class="col-lg-4">
+      <div class="sticky-top" style="top: 85px;">
+        
+        <!-- Contact & Visit Appointment Request Card -->
+        <div class="card border-0 shadow rounded-4 p-4 mb-4 bg-white">
+          <h4 class="fw-bold mb-1"><i class="bi bi-envelope-paper-fill me-2 text-primary"></i>Inquire or Visit</h4>
+          <p class="text-muted small mb-3">
+            Send an inquiry or request an in-person visit. No account required.
+          </p>
+
+          <form method="post" action="{% url 'catalog:listing_detail' listing.slug %}">
+            {% csrf_token %}
+
+            <div class="mb-3">
+              <label class="form-label small fw-bold text-muted">Your Full Name *</label>
+              {{ inquiry_form.customer_name }}
+              {% if inquiry_form.customer_name.errors %}
+                <div class="text-danger small">{{ inquiry_form.customer_name.errors }}</div>
+              {% endif %}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-bold text-muted">Phone or WhatsApp *</label>
+              {{ inquiry_form.customer_phone }}
+              {% if inquiry_form.customer_phone.errors %}
+                <div class="text-danger small">{{ inquiry_form.customer_phone.errors }}</div>
+              {% endif %}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-bold text-muted">Email (Optional)</label>
+              {{ inquiry_form.customer_email }}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-bold text-muted">Preferred Channel</label>
+              {{ inquiry_form.preferred_channel }}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-bold text-muted">Message *</label>
+              {{ inquiry_form.message }}
+              {% if inquiry_form.message.errors %}
+                <div class="text-danger small">{{ inquiry_form.message.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Request In-Person Visit Toggle -->
+            <div class="mb-3 p-3 bg-light rounded-3 border">
+              <div class="form-check">
+                {{ inquiry_form.request_visit }}
+                <label class="form-check-label fw-bold text-dark small" for="id_request_visit">
+                  <i class="bi bi-calendar-event me-1 text-primary"></i>Schedule an In-Person Visit
+                </label>
+              </div>
+
+              <div id="visit-schedule-fields" class="mt-3" style="display: none;">
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold text-muted">Proposed Date</label>
+                  {{ inquiry_form.visit_date }}
+                  {% if inquiry_form.visit_date.errors %}
+                    <div class="text-danger small">{{ inquiry_form.visit_date.errors }}</div>
+                  {% endif %}
+                </div>
+                <div>
+                  <label class="form-label small fw-semibold text-muted">Time Window</label>
+                  {{ inquiry_form.visit_time_slot }}
+                  {% if inquiry_form.visit_time_slot.errors %}
+                    <div class="text-danger small">{{ inquiry_form.visit_time_slot.errors }}</div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-bold rounded-pill shadow-sm">
+              <i class="bi bi-send-fill me-1"></i> Submit Request
+            </button>
+          </form>
+        </div>
+
+        <!-- Authorized Coordinator Badge -->
+        <div class="card border shadow-sm rounded-4 p-3 bg-light text-center">
+          <small class="text-muted text-uppercase fw-bold mb-1">Managed By Coordinator</small>
+          <div class="d-flex align-items-center justify-content-center gap-2 mt-1">
+            <span class="rounded-circle bg-primary text-white d-inline-flex justify-content-center align-items-center" style="width: 36px; height: 36px; font-weight: 600;">
+              {{ listing.coordinator.full_name|slice:":1"|upper }}
+            </span>
+            <div class="text-start">
+              <strong class="d-block text-dark">{{ listing.coordinator.full_name }}</strong>
+              <small class="text-muted">{{ listing.coordinator.agency_name|default:"Verified Coordinator" }}</small>
+            </div>
+          </div>
+          <span class="badge bg-success-subtle text-success border border-success mt-2 mx-auto">
+            <i class="bi bi-patch-check-fill me-1"></i>HOD Approved Account
+          </span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Similar Listings -->
+  {% if similar_listings %}
+    <div class="mt-5 pt-4 border-top">
+      <h4 class="fw-bold mb-4">Similar Listings in {{ listing.location.city }}</h4>
+      <div class="row">
+        {% for sim in similar_listings %}
+          {% include 'components/listing_card.html' with listing=sim %}
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Initialize map
+    initListingMap(
+      'leaflet-map',
+      '{{ listing.location.latitude|default:"" }}',
+      '{{ listing.location.longitude|default:"" }}',
+      '{{ listing.title|escapejs }}',
+      '{{ listing.location.display_location|escapejs }}'
+    );
+  });
+</script>
+{% endblock %}

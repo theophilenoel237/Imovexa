@@ -1,0 +1,336 @@
+import uuid
+from django.db import models
+from django.conf import settings
+from django.utils import timezone
+from django.utils.text import slugify
+
+
+class Category(models.Model):
+    """
+    Main category for marketplace items (e.g., Residential Properties, Land, Vehicles, Commercial).
+    Managed by the HOD.
+    """
+    class CategoryType(models.TextChoices):
+        PROPERTY = 'PROPERTY', 'Residential Property'
+        LAND = 'LAND', 'Land & Plots'
+        VEHICLE = 'VEHICLE', 'Vehicles'
+        COMMERCIAL = 'COMMERCIAL', 'Commercial Property'
+        OTHER = 'OTHER', 'Other'
+
+    name = models.CharField(max_length=100, unique=True)
+    slug = models.SlugField(max_length=120, unique=True, blank=True)
+    category_type = models.CharField(
+        max_length=20,
+        choices=CategoryType.choices,
+        default=CategoryType.PROPERTY
+    )
+    description = models.TextField(blank=True)
+    icon = models.CharField(max_length=50, default='bi-tags', help_text='Bootstrap Icon name (e.g., bi-house, bi-car-front, bi-geo-alt)')
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = 'Category'
+        verbose_name_plural = 'Categories'
+        ordering = ['sort_order', 'name']
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+
+class SubCategory(models.Model):
+    """
+    Subcategory linked to a main category (e.g. House, Apartment, Studio, Room, Car, SUV, Van).
+    """
+    category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name='subcategories')
+    name = models.CharField(max_length=100)
+    slug = models.SlugField(max_length=120, blank=True)
+    description = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = 'Subcategory'
+        verbose_name_plural = 'Subcategories'
+        ordering = ['sort_order', 'name']
+        unique_together = ('category', 'name')
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.category.name} > {self.name}"
+
+
+class Location(models.Model):
+    """
+    Geographical location information for properties and vehicles.
+    Supports specific neighborhood searches (e.g. Chirak), landmarks, and map coordinates.
+    """
+    country = models.CharField(max_length=100, default='Cameroon')
+    region_or_state = models.CharField('Region / State', max_length=100, default='Littoral')
+    city = models.CharField('City / Town', max_length=100, default='Douala', db_index=True)
+    quarter_or_neighborhood = models.CharField(
+        'Quarter / Neighborhood',
+        max_length=120,
+        db_index=True,
+        help_text='Specific neighborhood name (e.g., Chirak, Bonapriso, Akwa, Bastos)'
+    )
+    nearby_landmark = models.CharField(
+        'Nearby Landmark / Directions',
+        max_length=200,
+        blank=True,
+        help_text='Nearby reference point (e.g., Near Total Station, opposite St. Paul School)'
+    )
+    street_address = models.CharField('Street Address', max_length=255, blank=True)
+    latitude = models.DecimalField('Latitude', max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField('Longitude', max_digits=9, decimal_places=6, null=True, blank=True)
+    is_exact_address_hidden = models.BooleanField(
+        'Hide exact street address on public listing',
+        default=False,
+        help_text='For privacy/security, display only the quarter and landmark until visit confirmation'
+    )
+
+    class Meta:
+        verbose_name = 'Location'
+        verbose_name_plural = 'Locations'
+
+    def __str__(self):
+        return f"{self.quarter_or_neighborhood}, {self.city} ({self.country})"
+
+    @property
+    def display_location(self):
+        parts = [self.quarter_or_neighborhood, self.city]
+        if self.nearby_landmark:
+            parts.append(f"({self.nearby_landmark})")
+        return ", ".join(parts)
+
+    @property
+    def google_maps_url(self):
+        if self.latitude and self.longitude:
+            return f"https://www.google.com/maps/search/?api=1&query={self.latitude},{self.longitude}"
+        query = f"{self.quarter_or_neighborhood}, {self.city}, {self.country}"
+        return f"https://www.google.com/maps/search/?api=1&query={query.replace(' ', '+')}"
+
+
+class Listing(models.Model):
+    """
+    Master listing model for properties and vehicles.
+    Enforces coordinator ownership, HOD moderation, and dynamic attribute storage.
+    """
+
+    class TransactionType(models.TextChoices):
+        RENT = 'RENT', 'For Rent'
+        SALE = 'SALE', 'For Sale'
+        LEASE = 'LEASE', 'For Lease'
+
+    class PricePeriod(models.TextChoices):
+        MONTHLY = 'MONTHLY', 'Per Month'
+        DAILY = 'DAILY', 'Per Day'
+        YEARLY = 'YEARLY', 'Per Year'
+        ONE_TIME = 'TOTAL', 'Total Purchase Price'
+
+    class Status(models.TextChoices):
+        DRAFT = 'DRAFT', 'Draft'
+        AVAILABLE = 'AVAILABLE', 'Available'
+        RESERVED = 'RESERVED', 'Reserved'
+        RENTED = 'RENTED', 'Rented'
+        SOLD = 'SOLD', 'Sold'
+        UNAVAILABLE = 'UNAVAILABLE', 'Unavailable'
+        ARCHIVED = 'ARCHIVED', 'Archived'
+
+    # Identification & Ownership
+    reference_code = models.CharField(
+        max_length=30,
+        unique=True,
+        db_index=True,
+        help_text='Unique identifier e.g. IMX-2026-0012'
+    )
+    coordinator = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='listings',
+        verbose_name='Listing Coordinator'
+    )
+
+    # Core Details
+    title = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=280, unique=True, blank=True)
+    description = models.TextField('Full Description')
+    
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='listings')
+    subcategory = models.ForeignKey(SubCategory, on_delete=models.PROTECT, related_name='listings')
+    location = models.OneToOneField(Location, on_delete=models.CASCADE, related_name='listing')
+
+    # Commercial Terms
+    listing_type = models.CharField(
+        'Transaction Type',
+        max_length=10,
+        choices=TransactionType.choices,
+        default=TransactionType.RENT
+    )
+    price = models.DecimalField('Price', max_digits=12, decimal_places=0)
+    currency = models.CharField('Currency', max_length=10, default='FCFA')
+    price_period = models.CharField(
+        'Price Period',
+        max_length=10,
+        choices=PricePeriod.choices,
+        default=PricePeriod.MONTHLY
+    )
+    is_price_negotiable = models.BooleanField('Price is Negotiable', default=True)
+
+    # Lifecycle Status
+    status = models.CharField(
+        'Listing Status',
+        max_length=20,
+        choices=Status.choices,
+        default=Status.AVAILABLE,
+        db_index=True
+    )
+    status_changed_at = models.DateTimeField(default=timezone.now)
+
+    # ==========================================
+    # Residential & Commercial Property Specs
+    # ==========================================
+    bedrooms = models.PositiveSmallIntegerField('Bedrooms (Chambres)', null=True, blank=True)
+    bathrooms = models.PositiveSmallIntegerField('Bathrooms (Douches)', null=True, blank=True)
+    living_rooms = models.PositiveSmallIntegerField('Living Rooms (Salons)', null=True, blank=True)
+    kitchen_type = models.CharField('Kitchen Facilities', max_length=100, blank=True)
+    surface_area_sqm = models.DecimalField('Surface Area (m²)', max_digits=8, decimal_places=2, null=True, blank=True)
+    has_water_borehole = models.BooleanField('Water Borehole / Forage d\'eau', default=False)
+    has_electricity_meter = models.BooleanField('Dedicated Electricity Meter', default=False)
+    has_parking = models.BooleanField('Parking / Garage Space', default=False)
+    is_furnished = models.BooleanField('Furnished (Meublé)', default=False)
+
+    # ==========================================
+    # Vehicle Specifics
+    # ==========================================
+    class Transmission(models.TextChoices):
+        AUTOMATIC = 'AUTO', 'Automatic'
+        MANUAL = 'MANUAL', 'Manual'
+
+    class FuelType(models.TextChoices):
+        PETROL = 'PETROL', 'Petrol / Essence'
+        DIESEL = 'DIESEL', 'Diesel / Gasoil'
+        HYBRID = 'HYBRID', 'Hybrid'
+        ELECTRIC = 'ELECTRIC', 'Electric'
+
+    vehicle_make = models.CharField('Make (Brand)', max_length=80, blank=True)
+    vehicle_model = models.CharField('Model', max_length=80, blank=True)
+    vehicle_year = models.PositiveSmallIntegerField('Year of Manufacture', null=True, blank=True)
+    mileage_km = models.PositiveIntegerField('Mileage (km)', null=True, blank=True)
+    transmission = models.CharField(
+        'Transmission',
+        max_length=10,
+        choices=Transmission.choices,
+        blank=True
+    )
+    fuel_type = models.CharField(
+        'Fuel Type',
+        max_length=15,
+        choices=FuelType.choices,
+        blank=True
+    )
+    vehicle_color = models.CharField('Color', max_length=50, blank=True)
+
+    # ==========================================
+    # Land Specifics
+    # ==========================================
+    land_size_sqm = models.DecimalField('Land Area (m²)', max_digits=10, decimal_places=2, null=True, blank=True)
+    has_land_title = models.BooleanField('Land Title (Titre Foncier)', default=False)
+    zoning_type = models.CharField('Zoning / Usage', max_length=100, blank=True, help_text='Residential, Agricultural, Industrial, etc.')
+
+    # Metadata & Tracking
+    views_count = models.PositiveIntegerField(default=0)
+    is_featured = models.BooleanField('Featured Listing', default=False)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Listing'
+        verbose_name_plural = 'Listings'
+        ordering = ['-created_at']
+
+    def save(self, *args, **kwargs):
+        if not self.reference_code:
+            prefix = 'IMX'
+            if self.category.category_type == Category.CategoryType.VEHICLE:
+                prefix = 'IMX-CAR'
+            elif self.category.category_type == Category.CategoryType.LAND:
+                prefix = 'IMX-LND'
+            else:
+                prefix = 'IMX-PRP'
+            random_part = uuid.uuid4().hex[:6].upper()
+            self.reference_code = f"{prefix}-{random_part}"
+
+        if not self.slug:
+            base_slug = slugify(self.title)
+            if not base_slug:
+                base_slug = self.reference_code.lower()
+            self.slug = f"{base_slug}-{uuid.uuid4().hex[:6]}"
+
+        if self.status == self.Status.AVAILABLE and not self.published_at:
+            self.published_at = timezone.now()
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"[{self.reference_code}] {self.title} - {self.get_status_display()}"
+
+    @property
+    def is_publicly_visible(self):
+        """Only AVAILABLE (or RESERVED with notice) are visible to the public."""
+        return self.status in [self.Status.AVAILABLE, self.Status.RESERVED]
+
+    @property
+    def primary_image(self):
+        img = self.images.filter(is_primary=True).first()
+        if not img:
+            img = self.images.first()
+        return img
+
+    @property
+    def formatted_price(self):
+        # Format integer price with commas/spaces
+        formatted = f"{int(self.price):,}".replace(',', ' ')
+        if self.listing_type == self.TransactionType.RENT:
+            return f"{formatted} {self.currency} / {self.get_price_period_display()}"
+        return f"{formatted} {self.currency}"
+
+    @property
+    def is_vehicle(self):
+        return self.category.category_type == Category.CategoryType.VEHICLE
+
+    @property
+    def is_land(self):
+        return self.category.category_type == Category.CategoryType.LAND
+
+    @property
+    def is_property(self):
+        return self.category.category_type in [Category.CategoryType.PROPERTY, Category.CategoryType.COMMERCIAL]
+
+
+class ListingImage(models.Model):
+    """Multiple images for a single listing."""
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name='images')
+    image = models.ImageField(upload_to='listings/%Y/%m/')
+    caption = models.CharField(max_length=150, blank=True)
+    is_primary = models.BooleanField(default=False)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = 'Listing Image'
+        verbose_name_plural = 'Listing Images'
+        ordering = ['sort_order', 'id']
+
+    def __str__(self):
+        return f"Image for {self.listing.reference_code}"

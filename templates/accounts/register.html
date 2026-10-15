@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}Register as Coordinator - Imovexa{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+
+      <div class="card border-0 shadow-lg rounded-4 p-4 bg-white">
+        <div class="text-center mb-4">
+          <span class="badge bg-warning-subtle text-dark border border-warning px-3 py-1 rounded-pill small fw-bold mb-2">
+            <i class="bi bi-briefcase-fill me-1"></i>Coordinator Application
+          </span>
+          <h3 class="fw-bold mb-1">Join Imovexa as a Coordinator</h3>
+          <p class="text-muted small">
+            Publish verified property & vehicle listings and connect with clients in your target city.
+          </p>
+        </div>
+
+        <div class="alert alert-info py-2 small mb-4 d-flex align-items-center gap-2">
+          <i class="bi bi-info-circle-fill fs-5"></i>
+          <div>
+            <strong>Notice on HOD Approval:</strong> All new coordinator accounts are reviewed and approved by the Head of Department before activation to maintain marketplace quality.
+          </div>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger py-2 small mb-3">
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">Full Name *</label>
+            {{ form.full_name }}
+            {% if form.full_name.errors %}<div class="text-danger small">{{ form.full_name.errors }}</div>{% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">Email Address *</label>
+            {{ form.email }}
+            {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors }}</div>{% endif %}
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">Phone Number</label>
+              {{ form.phone_number }}
+              {% if form.phone_number.errors %}<div class="text-danger small">{{ form.phone_number.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">WhatsApp Number</label>
+              {{ form.whatsapp_number }}
+              {% if form.whatsapp_number.errors %}<div class="text-danger small">{{ form.whatsapp_number.errors }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">Agency / Branch Name (Optional)</label>
+            {{ form.agency_name }}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">Brief Experience / Bio (Optional)</label>
+            {{ form.bio }}
+          </div>
+
+          <div class="row g-2 mb-4">
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">Password (min 8 chars) *</label>
+              {{ form.password }}
+              {% if form.password.errors %}<div class="text-danger small">{{ form.password.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">Confirm Password *</label>
+              {{ form.confirm_password }}
+              {% if form.confirm_password.errors %}<div class="text-danger small">{{ form.confirm_password.errors }}</div>{% endif %}
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 py-2 fw-bold shadow-sm mb-3">
+            <i class="bi bi-person-plus-fill me-1"></i> Submit Coordinator Application
+          </button>
+        </form>
+
+        <div class="text-center border-top pt-3 text-muted small">
+          Already an approved coordinator?<br>
+          <a href="{% url 'accounts:login' %}" class="fw-bold text-decoration-none">
+            Sign In to Workspace
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

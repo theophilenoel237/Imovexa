@@ -1,0 +1,12 @@
+# Python & Django .gitignore
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+.env
+.venv/
+env/
+venv/
+staticfiles/
+media/
+*.log

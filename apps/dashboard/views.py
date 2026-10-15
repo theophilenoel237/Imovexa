@@ -1,0 +1,120 @@
+from django.shortcuts import render, redirect
+from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Sum
+from apps.accounts.models import CustomUser
+from apps.accounts.permissions import hod_required, coordinator_required
+from apps.catalog.models import Listing, Category
+from apps.inquiries.models import Inquiry, Appointment
+from apps.core.models import ActivityLog
+
+
+@login_required
+def dashboard_home_view(request):
+    """Redirects to the proper role-specific dashboard."""
+    if request.user.is_hod:
+        return redirect('dashboard:hod_dashboard')
+    elif request.user.is_coordinator:
+        return redirect('dashboard:coordinator_dashboard')
+    return redirect('catalog:home')
+
+
+@hod_required
+def hod_dashboard_view(request):
+    """
+    Head of Department (HOD) Mission Control:
+    Real-time calculated KPIs, pending approvals, recent inquiries,
+    unassigned messages, and recent audit activity.
+    """
+    # Coordinator metrics
+    coordinators_total = CustomUser.objects.filter(role=CustomUser.Role.COORDINATOR).count()
+    coordinators_pending = CustomUser.objects.filter(role=CustomUser.Role.COORDINATOR, status=CustomUser.Status.PENDING_APPROVAL).count()
+    coordinators_active = CustomUser.objects.filter(role=CustomUser.Role.COORDINATOR, status=CustomUser.Status.ACTIVE).count()
+
+    # Listing metrics
+    listings_total = Listing.objects.count()
+    listings_available = Listing.objects.filter(status=Listing.Status.AVAILABLE).count()
+    listings_rented = Listing.objects.filter(status=Listing.Status.RENTED).count()
+    listings_sold = Listing.objects.filter(status=Listing.Status.SOLD).count()
+    listings_reserved = Listing.objects.filter(status=Listing.Status.RESERVED).count()
+
+    # Inquiry metrics
+    inquiries_total = Inquiry.objects.count()
+    inquiries_unassigned = Inquiry.objects.filter(assigned_to__isnull=True, status=Inquiry.Status.NEW).count()
+    inquiries_in_progress = Inquiry.objects.filter(status=Inquiry.Status.IN_PROGRESS).count()
+
+    # Appointments metrics
+    appointments_pending = Appointment.objects.filter(status=Appointment.Status.REQUESTED).count()
+    appointments_confirmed = Appointment.objects.filter(status=Appointment.Status.CONFIRMED).count()
+
+    # Quick action lists
+    pending_coordinators = CustomUser.objects.filter(
+        role=CustomUser.Role.COORDINATOR,
+        status=CustomUser.Status.PENDING_APPROVAL
+    ).order_by('-created_at')[:5]
+
+    urgent_inquiries = Inquiry.objects.filter(
+        assigned_to__isnull=True,
+        status=Inquiry.Status.NEW
+    ).select_related('listing').order_by('-created_at')[:6]
+
+    recent_listings = Listing.objects.select_related('coordinator', 'category', 'location').order_by('-created_at')[:6]
+    recent_activity = ActivityLog.objects.select_related('actor').order_by('-created_at')[:8]
+
+    return render(request, 'hod/dashboard.html', {
+        'coordinators_total': coordinators_total,
+        'coordinators_pending': coordinators_pending,
+        'coordinators_active': coordinators_active,
+        'listings_total': listings_total,
+        'listings_available': listings_available,
+        'listings_rented': listings_rented,
+        'listings_sold': listings_sold,
+        'listings_reserved': listings_reserved,
+        'inquiries_total': inquiries_total,
+        'inquiries_unassigned': inquiries_unassigned,
+        'inquiries_in_progress': inquiries_in_progress,
+        'appointments_pending': appointments_pending,
+        'appointments_confirmed': appointments_confirmed,
+        'pending_coordinators': pending_coordinators,
+        'urgent_inquiries': urgent_inquiries,
+        'recent_listings': recent_listings,
+        'recent_activity': recent_activity,
+    })
+
+
+@coordinator_required
+def coordinator_dashboard_view(request):
+    """
+    Coordinator Personal Dashboard:
+    Metrics strictly scoped to the logged-in coordinator's listings and inquiries.
+    """
+    my_listings = Listing.objects.filter(coordinator=request.user)
+
+    total_listings = my_listings.count()
+    available_listings = my_listings.filter(status=Listing.Status.AVAILABLE).count()
+    rented_listings = my_listings.filter(status=Listing.Status.RENTED).count()
+    sold_listings = my_listings.filter(status=Listing.Status.SOLD).count()
+    draft_listings = my_listings.filter(status=Listing.Status.DRAFT).count()
+    total_views = my_listings.aggregate(views=Sum('views_count'))['views'] or 0
+
+    # Assigned inquiries for this coordinator
+    my_inquiries = Inquiry.objects.filter(assigned_to=request.user).select_related('listing').order_by('-created_at')
+    active_inquiries_count = my_inquiries.filter(status__in=[Inquiry.Status.NEW, Inquiry.Status.ASSIGNED, Inquiry.Status.IN_PROGRESS]).count()
+
+    # Inquiries submitted directly on coordinator's listings
+    inquiries_on_my_listings_count = Inquiry.objects.filter(listing__coordinator=request.user).count()
+
+    recent_listings = my_listings.select_related('category', 'location').prefetch_related('images').order_by('-created_at')[:5]
+    recent_inquiries = my_inquiries[:5]
+
+    return render(request, 'coordinator/dashboard.html', {
+        'total_listings': total_listings,
+        'available_listings': available_listings,
+        'rented_listings': rented_listings,
+        'sold_listings': sold_listings,
+        'draft_listings': draft_listings,
+        'total_views': total_views,
+        'active_inquiries_count': active_inquiries_count,
+        'inquiries_on_my_listings_count': inquiries_on_my_listings_count,
+        'recent_listings': recent_listings,
+        'recent_inquiries': recent_inquiries,
+    })

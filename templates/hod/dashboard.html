@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}HOD Executive Mission Control - Imovexa{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <span class="badge bg-danger-subtle text-danger border border-danger px-3 py-1 rounded-pill small fw-bold">
+        <i class="bi bi-shield-lock-fill me-1"></i>Head of Department (Principal Administrator)
+      </span>
+      <h2 class="fw-bold mt-1 mb-0">System Executive Dashboard</h2>
+      <p class="text-muted small mb-0">Platform-wide governance, coordinator approvals, listings oversight, and customer inquiries</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'accounts:hod_coordinators_list' %}" class="btn btn-outline-danger position-relative">
+        <i class="bi bi-people me-1"></i> Approvals
+        {% if coordinators_pending %}
+          <span class="badge bg-danger rounded-pill ms-1">{{ coordinators_pending }}</span>
+        {% endif %}
+      </a>
+      <a href="{% url 'inquiries:hod_inbox' %}" class="btn btn-outline-primary position-relative">
+        <i class="bi bi-envelope me-1"></i> Central Inbox
+        {% if inquiries_unassigned %}
+          <span class="badge bg-danger rounded-pill ms-1">{{ inquiries_unassigned }}</span>
+        {% endif %}
+      </a>
+      <a href="{% url 'catalog:home' %}" class="btn btn-primary">
+        <i class="bi bi-eye me-1"></i> View Public Site
+      </a>
+    </div>
+  </div>
+
+  <!-- Primary Metric Cards -->
+  <div class="row g-3 mb-4">
+    <!-- Coordinators -->
+    <div class="col-lg-3 col-md-6 col-6">
+      <div class="stat-card">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <div class="stat-label">Pending Coordinators</div>
+            <div class="stat-value text-danger">{{ coordinators_pending }}</div>
+            <small class="text-muted">{{ coordinators_active }} active / {{ coordinators_total }} total</small>
+          </div>
+          <div class="stat-icon bg-danger-subtle text-danger">
+            <i class="bi bi-person-exclamation"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Listings -->
+    <div class="col-lg-3 col-md-6 col-6">
+      <div class="stat-card">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <div class="stat-label">Available Listings</div>
+            <div class="stat-value text-success">{{ listings_available }}</div>
+            <small class="text-muted">{{ listings_total }} total listings</small>
+          </div>
+          <div class="stat-icon bg-success-subtle text-success">
+            <i class="bi bi-houses"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rented & Sold -->
+    <div class="col-lg-3 col-md-6 col-6">
+      <div class="stat-card">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <div class="stat-label">Concluded Deals</div>
+            <div class="stat-value text-primary">{{ listings_rented|add:listings_sold }}</div>
+            <small class="text-muted">{{ listings_rented }} rented, {{ listings_sold }} sold</small>
+          </div>
+          <div class="stat-icon bg-primary-subtle text-primary">
+            <i class="bi bi-trophy"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inquiries & Visits -->
+    <div class="col-lg-3 col-md-6 col-6">
+      <div class="stat-card">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <div class="stat-label">Unassigned Inquiries</div>
+            <div class="stat-value text-warning">{{ inquiries_unassigned }}</div>
+            <small class="text-muted">{{ appointments_pending }} pending visits</small>
+          </div>
+          <div class="stat-icon bg-warning-subtle text-warning">
+            <i class="bi bi-chat-left-dots"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Priority Alert: Pending Coordinators -->
+  {% if pending_coordinators %}
+    <div class="card border-danger shadow-sm rounded-4 mb-4 bg-white p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-exclamation-circle-fill text-danger fs-4"></i>
+          <h5 class="fw-bold mb-0 text-danger">Coordinator Accounts Awaiting Your Approval ({{ coordinators_pending }})</h5>
+        </div>
+        <a href="{% url 'accounts:hod_coordinators_list' %}?status=pending" class="btn btn-sm btn-outline-danger">
+          View All Requests
+        </a>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light small">
+            <tr>
+              <th>Full Name</th>
+              <th>Email</th>
+              <th>Phone / WhatsApp</th>
+              <th>Agency / Experience</th>
+              <th>Registered</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for coord in pending_coordinators %}
+              <tr>
+                <td><strong>{{ coord.full_name }}</strong></td>
+                <td>{{ coord.email }}</td>
+                <td>{{ coord.phone_number|default:coord.whatsapp_number|default:"N/A" }}</td>
+                <td>{{ coord.agency_name|default:"Independent" }}</td>
+                <td class="small text-muted">{{ coord.created_at|date:"M d, Y" }}</td>
+                <td class="text-end">
+                  <a href="{% url 'accounts:hod_coordinator_detail' coord.id %}" class="btn btn-sm btn-danger px-3">
+                    Review & Decide <i class="bi bi-arrow-right ms-1"></i>
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Two Column Content: Urgent Inquiries & Recent Activity -->
+  <div class="row g-4 mb-4">
+    <!-- Urgent Inquiries -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-inbox-fill text-warning me-2"></i>Unassigned Customer Inquiries</h5>
+          <a href="{% url 'inquiries:hod_inbox' %}?unassigned=1" class="small text-decoration-none">Central Inbox</a>
+        </div>
+
+        {% if urgent_inquiries %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light small">
+                <tr>
+                  <th>Ref & Customer</th>
+                  <th>Property / Vehicle</th>
+                  <th>Date</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for inq in urgent_inquiries %}
+                  <tr>
+                    <td>
+                      <strong>{{ inq.customer_name }}</strong><br>
+                      <small class="text-muted"><code>{{ inq.reference_number }}</code></small>
+                    </td>
+                    <td class="small">
+                      <span class="text-truncate d-block" style="max-width: 180px;">{{ inq.listing.title }}</span>
+                      <span class="text-muted">{{ inq.listing.location.quarter_or_neighborhood }}</span>
+                    </td>
+                    <td class="small text-muted">{{ inq.created_at|timesince }} ago</td>
+                    <td class="text-end">
+                      <a href="{% url 'inquiries:inquiry_thread' inq.id %}" class="btn btn-sm btn-outline-primary">
+                        Assign Staff
+                      </a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-4 text-muted small">
+            <i class="bi bi-check2-all fs-2 text-success mb-2 d-block"></i>
+            All customer inquiries are currently assigned to team members!
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Recent Audit Activity Log -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-shield-check text-primary me-2"></i>System Activity Audit</h5>
+          <a href="{% url 'core:audit_logs' %}" class="small text-decoration-none">Full Log</a>
+        </div>
+
+        <div class="list-group list-group-flush small">
+          {% for act in recent_activity %}
+            <div class="list-group-item px-0 py-2 border-0">
+              <div class="d-flex justify-content-between text-muted mb-1">
+                <span class="badge bg-light text-dark border">{{ act.action }}</span>
+                <span class="small">{{ act.created_at|timesince }} ago</span>
+              </div>
+              <div class="text-secondary">{{ act.details }}</div>
+            </div>
+          {% empty %}
+            <div class="text-muted text-center py-3">No activity logs recorded yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

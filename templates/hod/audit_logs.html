@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}System Audit Activity Logs - HOD Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="bi bi-shield-check text-primary me-2"></i>System Audit Activity Logs</h2>
+      <p class="text-muted small mb-0">Security and administrative activity trail for compliance and moderation</p>
+    </div>
+    <a href="{% url 'dashboard:hod_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+    </a>
+  </div>
+
+  <!-- Filter -->
+  <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white p-3">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-9">
+        <input type="text" name="action" value="{{ action_filter }}" class="form-control form-control-sm" placeholder="Filter by action (e.g. COORDINATOR_APPROVED, LISTING_STATUS_CHANGED, INQUIRY_ASSIGNED)...">
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm w-100">Filter Logs</button>
+        <a href="{% url 'core:audit_logs' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Logs Table -->
+  <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
+    {% if logs %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Timestamp</th>
+              <th>Actor</th>
+              <th>Action Event</th>
+              <th>Event Details</th>
+              <th>IP Address</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+              <tr>
+                <td class="text-nowrap text-muted">{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+                <td>
+                  {% if log.actor %}
+                    <strong>{{ log.actor.full_name }}</strong><br>
+                    <span class="text-muted small">{{ log.actor.email }} ({{ log.actor.get_role_display }})</span>
+                  {% else %}
+                    <span class="text-muted">Public / System</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge bg-light text-dark border">{{ log.action }}</span>
+                </td>
+                <td class="text-secondary">{{ log.details }}</td>
+                <td class="text-muted"><code>{{ log.ip_address|default:"127.0.0.1" }}</code></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-journal-x fs-1 mb-2 d-block"></i>
+        <h5>No audit activity logs recorded matching criteria</h5>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

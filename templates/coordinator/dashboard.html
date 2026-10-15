@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Coordinator Dashboard - Imovexa{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <!-- Welcome Banner -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <span class="badge bg-success-subtle text-success border border-success px-3 py-1 rounded-pill small fw-bold">
+        <i class="bi bi-person-check-fill me-1"></i>Approved Coordinator Workspace
+      </span>
+      <h2 class="fw-bold mt-1 mb-0">Welcome back, {{ user.full_name }}</h2>
+      <p class="text-muted small mb-0">{{ user.agency_name|default:"Independent Property & Vehicle Coordinator" }}</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'catalog:coordinator_listing_create' %}" class="btn btn-primary d-flex align-items-center gap-1 shadow-sm">
+        <i class="bi bi-plus-circle"></i> Create New Listing
+      </a>
+      <a href="{% url 'inquiries:coordinator_inbox' %}" class="btn btn-outline-dark position-relative">
+        <i class="bi bi-chat-dots me-1"></i> Assigned Inquiries
+        {% if active_inquiries_count %}
+          <span class="badge bg-danger rounded-pill ms-1">{{ active_inquiries_count }}</span>
+        {% endif %}
+      </a>
+    </div>
+  </div>
+
+  <!-- Metric KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-lg-3 col-md-6 col-6">
+      <div class="stat-card">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <div class="stat-label">Active Available</div>
+            <div class="stat-value text-success">{{ available_listings }}</div>
+          </div>
+          <div class="stat-icon bg-success-subtle text-success">
+            <i class="bi bi-check2-circle"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 col-6">
+      <div class="stat-card">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <div class="stat-label">Rented / Sold</div>
+            <div class="stat-value text-primary">{{ rented_listings|add:sold_listings }}</div>
+          </div>
+          <div class="stat-icon bg-primary-subtle text-primary">
+            <i class="bi bi-award"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 col-6">
+      <div class="stat-card">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <div class="stat-label">Total Views</div>
+            <div class="stat-value text-dark">{{ total_views }}</div>
+          </div>
+          <div class="stat-icon bg-warning-subtle text-warning">
+            <i class="bi bi-eye"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 col-6">
+      <div class="stat-card">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <div class="stat-label">Total Listings</div>
+            <div class="stat-value text-secondary">{{ total_listings }}</div>
+          </div>
+          <div class="stat-icon bg-secondary-subtle text-secondary">
+            <i class="bi bi-folder2-open"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tables Section -->
+  <div class="row g-4">
+    <!-- Recent Listings -->
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">My Recent Listings</h5>
+          <a href="{% url 'catalog:coordinator_listings' %}" class="small text-decoration-none">View All ({{ total_listings }})</a>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small">
+              <tr>
+                <th>Listing</th>
+                <th>Quarter / City</th>
+                <th>Price</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in recent_listings %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div style="width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: #e2e8f0; flex-shrink: 0;">
+                        {% if item.primary_image %}
+                          <img src="{{ item.primary_image.image.url }}" alt="{{ item.title }}" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                          <div class="d-flex align-items-center justify-content-center h-100 text-muted"><i class="bi bi-image"></i></div>
+                        {% endif %}
+                      </div>
+                      <div>
+                        <strong class="d-block text-truncate" style="max-width: 220px;">
+                          <a href="{% url 'catalog:listing_detail' item.slug %}" class="text-dark text-decoration-none">
+                            {{ item.title }}
+                          </a>
+                        </strong>
+                        <small class="text-muted"><code>{{ item.reference_code }}</code></small>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="small">{{ item.location.quarter_or_neighborhood }}, {{ item.location.city }}</td>
+                  <td class="small fw-bold text-primary">{{ item.formatted_price }}</td>
+                  <td>
+                    {% if item.status == 'AVAILABLE' %}
+                      <span class="badge badge-status-available">Available</span>
+                    {% elif item.status == 'RENTED' %}
+                      <span class="badge badge-status-rented">Rented</span>
+                    {% elif item.status == 'SOLD' %}
+                      <span class="badge badge-status-sold">Sold</span>
+                    {% elif item.status == 'RESERVED' %}
+                      <span class="badge badge-status-reserved">Reserved</span>
+                    {% else %}
+                      <span class="badge bg-secondary">{{ item.get_status_display }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <a href="{% url 'catalog:coordinator_listing_edit' item.id %}" class="btn btn-sm btn-outline-secondary" title="Edit">
+                      <i class="bi bi-pencil"></i>
+                    </a>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="5" class="text-center py-4 text-muted">
+                    You have not published any listings yet.
+                    <div class="mt-2">
+                      <a href="{% url 'catalog:coordinator_listing_create' %}" class="btn btn-sm btn-primary">Create Your First Listing</a>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Assigned Inquiries -->
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Assigned Inquiries</h5>
+          <a href="{% url 'inquiries:coordinator_inbox' %}" class="small text-decoration-none">View All</a>
+        </div>
+
+        {% if recent_inquiries %}
+          <div class="list-group list-group-flush">
+            {% for inq in recent_inquiries %}
+              <a href="{% url 'inquiries:inquiry_thread' inq.id %}" class="list-group-item list-group-item-action px-0 py-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <strong class="text-dark small">{{ inq.customer_name }}</strong>
+                  <span class="badge bg-light text-dark border">{{ inq.get_status_display }}</span>
+                </div>
+                <div class="small text-muted text-truncate mb-1">
+                  <i class="bi bi-telephone me-1"></i>{{ inq.customer_phone }}
+                </div>
+                <div class="small text-secondary text-truncate">
+                  "{{ inq.message }}"
+                </div>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-4 text-muted small">
+            <i class="bi bi-inbox fs-2 mb-2 d-block"></i>
+            No inquiries assigned to you yet. Inquiries forwarded by the HOD will appear here.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

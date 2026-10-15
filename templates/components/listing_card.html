@@ -1,0 +1,88 @@
+{% load humanize %}
+<div class="col-lg-4 col-md-6 mb-4">
+  <div class="listing-card">
+    <div class="listing-card-img-wrapper">
+      {% if listing.primary_image %}
+        <img src="{{ listing.primary_image.image.url }}" alt="{{ listing.title }}" loading="lazy">
+      {% else %}
+        <div class="d-flex align-items-center justify-content-center h-100 bg-secondary-subtle text-muted">
+          <i class="bi bi-image fs-1 opacity-50"></i>
+        </div>
+      {% endif %}
+
+      <!-- Top Overlay Badges -->
+      <div class="badge-tag-overlay d-flex gap-1 flex-wrap">
+        <span class="badge {% if listing.listing_type == 'RENT' %}bg-primary{% else %}bg-dark{% endif %} shadow-sm">
+          {{ listing.get_listing_type_display }}
+        </span>
+        <span class="badge bg-secondary shadow-sm">
+          <i class="{{ listing.category.icon }} me-1"></i>{{ listing.subcategory.name }}
+        </span>
+        {% if listing.status == 'RESERVED' %}
+          <span class="badge badge-status-reserved shadow-sm">Reserved</span>
+        {% elif listing.status == 'RENTED' %}
+          <span class="badge badge-status-rented shadow-sm">Rented</span>
+        {% elif listing.status == 'SOLD' %}
+          <span class="badge badge-status-sold shadow-sm">Sold</span>
+        {% endif %}
+      </div>
+
+      <!-- Price Overlay -->
+      <div class="badge-price-overlay">
+        {{ listing.formatted_price }}
+      </div>
+    </div>
+
+    <div class="p-3 d-flex flex-column flex-grow-1">
+      <!-- Location header -->
+      <div class="text-primary small fw-semibold mb-1 d-flex align-items-center">
+        <i class="bi bi-geo-alt-fill me-1"></i>
+        <span>{{ listing.location.quarter_or_neighborhood }}, {{ listing.location.city }}</span>
+        {% if listing.location.nearby_landmark %}
+          <span class="text-muted ms-1 small">({{ listing.location.nearby_landmark|truncatechars:25 }})</span>
+        {% endif %}
+      </div>
+
+      <h5 class="fw-bold mb-2">
+        <a href="{% url 'catalog:listing_detail' listing.slug %}" class="text-dark text-decoration-none text-truncate d-block">
+          {{ listing.title }}
+        </a>
+      </h5>
+
+      <!-- Category Specific Specifications -->
+      <div class="listing-specs-grid my-2 py-2 border-top border-bottom">
+        {% if listing.is_vehicle %}
+          <span><i class="bi bi-speedometer2"></i>{{ listing.mileage_km|default:"0" }} km</span>
+          <span><i class="bi bi-gear"></i>{{ listing.get_transmission_display|default:"Auto" }}</span>
+          <span><i class="bi bi-fuel-pump"></i>{{ listing.get_fuel_type_display|default:"Petrol" }}</span>
+          {% if listing.vehicle_year %}<span><i class="bi bi-calendar3"></i>{{ listing.vehicle_year }}</span>{% endif %}
+        {% elif listing.is_land %}
+          <span><i class="bi bi-bounding-box"></i>{{ listing.land_size_sqm|default:"N/A" }} m²</span>
+          {% if listing.has_land_title %}
+            <span class="text-success"><i class="bi bi-patch-check-fill"></i>Titre Foncier</span>
+          {% endif %}
+        {% else %}
+          {% if listing.bedrooms is not None %}
+            <span><i class="bi bi-door-closed"></i>{{ listing.bedrooms }} Ch.</span>
+          {% endif %}
+          {% if listing.bathrooms is not None %}
+            <span><i class="bi bi-droplet"></i>{{ listing.bathrooms }} Dch.</span>
+          {% endif %}
+          {% if listing.surface_area_sqm %}
+            <span><i class="bi bi-arrows-fullscreen"></i>{{ listing.surface_area_sqm }} m²</span>
+          {% endif %}
+          {% if listing.is_furnished %}
+            <span class="text-info"><i class="bi bi-lamp"></i>Meublé</span>
+          {% endif %}
+        {% endif %}
+      </div>
+
+      <div class="mt-auto pt-2 d-flex align-items-center justify-content-between text-muted small">
+        <span>Ref: <code>{{ listing.reference_code }}</code></span>
+        <a href="{% url 'catalog:listing_detail' listing.slug %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+          Details <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
