@@ -1,15 +1,42 @@
+import hashlib
+import hmac
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib import messages
 from django.utils import timezone
-from django.db.models import Count
+from django.utils.translation import gettext_lazy as _
+from django.db.models import Avg, Count, OuterRef, Subquery, IntegerField, Value, Q
+from django.db.models.functions import Coalesce
+from django.conf import settings
+from django.db import transaction
 
-from .models import CustomUser
-from .forms import CoordinatorRegistrationForm, LoginForm, UserProfileForm, CoordinatorApprovalActionForm
-from .permissions import hod_required
+from .models import (
+    CustomUser, CoordinatorConversation, CoordinatorMessage, PlanSubscription,
+    RegistrationFingerprint,
+)
+from .forms import (
+    CoordinatorRegistrationForm, LoginForm, UserProfileForm,
+    CoordinatorApprovalActionForm, SubscriptionRequestForm, CoordinatorMessageForm,
+)
+from .permissions import hod_required, coordinator_required
 from apps.core.models import ActivityLog
+
+
+def _get_client_ip(request):
+    forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR', '')
+    if forwarded_for:
+        return forwarded_for.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR', '').strip()
+
+
+def _hash_ip(ip_address):
+    return hmac.new(
+        settings.SECRET_KEY.encode(),
+        ip_address.encode(),
+        hashlib.sha256,
+    ).hexdigest()
 
 
 def register_coordinator_view(request):
@@ -24,6 +51,23 @@ def register_coordinator_view(request):
         form = CoordinatorRegistrationForm(request.POST)
         if form.is_valid():
             user = form.save()
+            remote_ip = _get_client_ip(request)
+            if remote_ip:
+                ip_hash = _hash_ip(remote_ip)
+                prior_matches = RegistrationFingerprint.objects.filter(ip_hash=ip_hash).count()
+                user.registration_ip_hash = ip_hash
+                user.save(update_fields=['registration_ip_hash'])
+                RegistrationFingerprint.objects.create(user=user, ip_hash=ip_hash)
+                if prior_matches > 0:
+                    ActivityLog.log(
+                        actor=user,
+                        action='DUPLICATE_IP_REGISTRATION',
+                        details=(
+                            f"Potential repeat registration detected for {user.email}: "
+                            f"{prior_matches} prior registration(s) share the same IP fingerprint."
+                        ),
+                        request=request,
+                    )
             ActivityLog.log(
                 actor=user,
                 action='COORDINATOR_REGISTERED',
@@ -111,14 +155,16 @@ def profile_view(request):
         if 'update_profile' in request.POST:
             profile_form = UserProfileForm(request.POST, request.FILES, instance=request.user)
             if profile_form.is_valid():
-                profile_form.save()
+                user = profile_form.save()
+                # Refresh session auth hash to keep user logged in after email change
+                update_session_auth_hash(request, user)
                 ActivityLog.log(
-                    actor=request.user,
+                    actor=user,
                     action='PROFILE_UPDATED',
-                    details=f"User {request.user.full_name} updated their profile.",
+                    details=f"User {user.full_name} ({user.email}) updated their profile and account details.",
                     request=request
                 )
-                messages.success(request, "Your profile details have been updated.")
+                messages.success(request, _("Your account details and profile have been updated."))
                 return redirect('accounts:profile')
         elif 'change_password' in request.POST:
             password_form = PasswordChangeForm(request.user, request.POST)
@@ -131,7 +177,7 @@ def profile_view(request):
                     details=f"User {request.user.full_name} changed their password.",
                     request=request
                 )
-                messages.success(request, "Your password has been changed successfully.")
+                messages.success(request, _("Your password has been changed successfully."))
                 return redirect('accounts:profile')
 
     return render(request, 'accounts/profile.html', {
@@ -156,9 +202,16 @@ def hod_coordinators_list_view(request):
     if status_filter != 'all':
         coordinators = coordinators.filter(status=status_filter.upper())
 
-    # Annotate with listing counts
+    # Annotate with listing counts and IP matches
+    fingerprint_counts = RegistrationFingerprint.objects.filter(
+        ip_hash=OuterRef('registration_ip_hash'),
+    ).values('ip_hash').annotate(total=Count('id')).values('total')[:1]
     coordinators = coordinators.annotate(
         total_listings=Count('listings', distinct=True),
+        fingerprint_count=Coalesce(
+            Subquery(fingerprint_counts, output_field=IntegerField()),
+            Value(0),
+        ),
     ).order_by('-created_at')
 
     status_counts = {
@@ -179,11 +232,18 @@ def hod_coordinators_list_view(request):
 @hod_required
 def hod_coordinator_detail_view(request, user_id):
     """
-    HOD View: Review a specific coordinator's application, details,
-    listings, and perform approval/rejection/suspension.
+    HOD View: Review a specific coordinator or staff agent account, details,
+    listings, customer ratings, IP registration matches, and perform approval/rejection/suspension.
     """
-    coordinator = get_object_or_404(CustomUser, id=user_id, role=CustomUser.Role.COORDINATOR)
+    coordinator = get_object_or_404(CustomUser, id=user_id)
     listings = coordinator.listings.all().order_by('-created_at')[:10]
+    assigned_inquiries = coordinator.assigned_inquiries.select_related('listing').order_by('-created_at')[:10]
+    ratings = coordinator.customer_ratings.filter(submitted_at__isnull=False).select_related('inquiry')
+    rating_summary = ratings.aggregate(average=Avg('score'), total=Count('id'))
+    fingerprint_count = (
+        RegistrationFingerprint.objects.filter(ip_hash=coordinator.registration_ip_hash).count()
+        if coordinator.registration_ip_hash else 0
+    )
     action_form = CoordinatorApprovalActionForm()
 
     if request.method == 'POST':
@@ -192,47 +252,199 @@ def hod_coordinator_detail_view(request, user_id):
             action = action_form.cleaned_data['action']
             reason = action_form.cleaned_data['reason']
 
+            if coordinator.id == request.user.id and action in ('reject', 'suspend'):
+                messages.error(request, "You cannot suspend or reject your own administrator account.")
+                return redirect('accounts:hod_account_detail', user_id=coordinator.id)
+
             if action == 'approve':
                 coordinator.approve(hod_user=request.user)
                 ActivityLog.log(
                     actor=request.user,
                     action='COORDINATOR_APPROVED',
-                    details=f"HOD approved coordinator {coordinator.full_name} ({coordinator.email}).",
+                    details=f"HOD approved account {coordinator.full_name} ({coordinator.email}).",
                     request=request
                 )
-                messages.success(request, f"Coordinator {coordinator.full_name} has been approved and activated.")
+                messages.success(request, f"Account {coordinator.full_name} has been approved and activated.")
             elif action == 'reject':
                 coordinator.reject(hod_user=request.user, reason=reason)
                 ActivityLog.log(
                     actor=request.user,
                     action='COORDINATOR_REJECTED',
-                    details=f"HOD rejected coordinator {coordinator.full_name}. Reason: {reason}",
+                    details=f"HOD rejected account {coordinator.full_name}. Reason: {reason}",
                     request=request
                 )
-                messages.warning(request, f"Coordinator {coordinator.full_name}'s application was rejected.")
+                messages.warning(request, f"Account {coordinator.full_name}'s application was rejected.")
             elif action == 'suspend':
                 coordinator.suspend(hod_user=request.user, reason=reason)
                 ActivityLog.log(
                     actor=request.user,
                     action='COORDINATOR_SUSPENDED',
-                    details=f"HOD suspended coordinator {coordinator.full_name}. Reason: {reason}",
+                    details=f"HOD suspended account {coordinator.full_name}. Reason: {reason}",
                     request=request
                 )
-                messages.warning(request, f"Coordinator {coordinator.full_name}'s account has been suspended.")
+                messages.warning(request, f"Account {coordinator.full_name} has been suspended.")
             elif action == 'reactivate':
                 coordinator.reactivate(hod_user=request.user)
                 ActivityLog.log(
                     actor=request.user,
                     action='COORDINATOR_REACTIVATED',
-                    details=f"HOD reactivated coordinator {coordinator.full_name}.",
+                    details=f"HOD reactivated account {coordinator.full_name}.",
                     request=request
                 )
-                messages.success(request, f"Coordinator {coordinator.full_name}'s account has been reactivated.")
+                messages.success(request, f"Account {coordinator.full_name} has been reactivated.")
 
             return redirect('accounts:hod_coordinator_detail', user_id=coordinator.id)
 
     return render(request, 'hod/coordinator_detail.html', {
         'coordinator': coordinator,
         'listings': listings,
+        'assigned_inquiries': assigned_inquiries,
+        'ratings': ratings[:10],
+        'rating_average': rating_summary['average'],
+        'rating_total': rating_summary['total'],
+        'fingerprint_count': fingerprint_count,
         'action_form': action_form,
+    })
+
+
+@hod_required
+def hod_accounts_list_view(request):
+    role_filter = request.GET.get('role', 'all')
+    status_filter = request.GET.get('status', 'all')
+    q = request.GET.get('q', '').strip()
+
+    fingerprint_counts = RegistrationFingerprint.objects.filter(
+        ip_hash=OuterRef('registration_ip_hash'),
+    ).values('ip_hash').annotate(total=Count('id')).values('total')[:1]
+    users = CustomUser.objects.annotate(
+        fingerprint_count=Coalesce(
+            Subquery(fingerprint_counts, output_field=IntegerField()),
+            Value(0),
+        ),
+        listings_count=Count('listings', distinct=True),
+        avg_rating=Avg('customer_ratings__score', filter=Q(customer_ratings__submitted_at__isnull=False)),
+    )
+    if role_filter != 'all':
+        users = users.filter(role=role_filter.upper())
+    if status_filter != 'all':
+        users = users.filter(status=status_filter.upper())
+    if q:
+        users = users.filter(
+            Q(full_name__icontains=q)
+            | Q(email__icontains=q)
+            | Q(agency_name__icontains=q)
+            | Q(phone_number__icontains=q)
+        )
+
+    users = users.order_by('-created_at')
+    return render(request, 'hod/accounts_list.html', {
+        'accounts': users,
+        'role_filter': role_filter,
+        'status_filter': status_filter,
+        'selected_q': q,
+    })
+
+
+@coordinator_required
+def subscriptions_view(request):
+    form = SubscriptionRequestForm()
+    if request.method == 'POST':
+        form = SubscriptionRequestForm(request.POST)
+        if form.is_valid():
+            if PlanSubscription.objects.filter(
+                coordinator=request.user,
+                status=PlanSubscription.Status.PENDING,
+            ).exists():
+                messages.warning(request, "You already have a payment awaiting administrator verification.")
+            else:
+                subscription = form.save(commit=False)
+                subscription.coordinator = request.user
+                subscription.amount = subscription.price
+                subscription.save()
+                messages.success(request, "Your payment details were submitted for administrator verification.")
+                return redirect('accounts:subscriptions')
+
+    return render(request, 'accounts/subscriptions.html', {
+        'form': form,
+        'subscriptions': request.user.subscriptions.all(),
+    })
+
+
+@hod_required
+def hod_subscriptions_view(request):
+    subscriptions = PlanSubscription.objects.select_related('coordinator').all()
+    if request.method == 'POST':
+        subscription = get_object_or_404(PlanSubscription, id=request.POST.get('subscription_id'))
+        action = request.POST.get('action')
+        if action == 'verify':
+            with transaction.atomic():
+                PlanSubscription.objects.filter(
+                    coordinator=subscription.coordinator,
+                    status=PlanSubscription.Status.ACTIVE,
+                ).update(status=PlanSubscription.Status.EXPIRED)
+                subscription.activate(request.user)
+            messages.success(request, f"{subscription.get_plan_display()} subscription activated for {subscription.coordinator.full_name}.")
+        elif action == 'reject':
+            subscription.status = PlanSubscription.Status.REJECTED
+            subscription.verified_by = request.user
+            subscription.save(update_fields=['status', 'verified_by'])
+            messages.info(request, "The payment request was rejected.")
+        else:
+            messages.error(request, "Unknown subscription action.")
+        return redirect('accounts:hod_subscriptions')
+    return render(request, 'hod/subscriptions.html', {'subscriptions': subscriptions})
+
+
+@hod_required
+def hod_communications_list_view(request):
+    conversations = CoordinatorConversation.objects.select_related('coordinator').annotate(
+        messages_count=Count('messages')
+    ).order_by('-updated_at')
+    coordinators = CustomUser.objects.filter(role=CustomUser.Role.COORDINATOR).order_by('full_name')
+    return render(request, 'hod/communications_list.html', {
+        'conversations': conversations,
+        'coordinators': coordinators,
+    })
+
+
+def coordinator_communication_view(request, user_id=None):
+    if not request.user.is_authenticated:
+        messages.warning(request, "Please log in to access administrator messages.")
+        return redirect('accounts:login')
+
+    if request.user.is_hod:
+        if user_id is None:
+            return redirect('accounts:hod_communications_list')
+        coordinator = get_object_or_404(CustomUser, id=user_id, role=CustomUser.Role.COORDINATOR)
+    elif request.user.is_coordinator:
+        coordinator = request.user
+    else:
+        messages.error(request, "Only administrators and coordinators can use this conversation.")
+        return redirect('catalog:home')
+
+    conversation, _ = CoordinatorConversation.objects.get_or_create(coordinator=coordinator)
+    form = CoordinatorMessageForm()
+    if request.method == 'POST':
+        form = CoordinatorMessageForm(request.POST)
+        if form.is_valid():
+            message = form.save(commit=False)
+            message.conversation = conversation
+            message.sender = request.user
+            message.save()
+            conversation.save(update_fields=['updated_at'])
+            ActivityLog.log(
+                actor=request.user,
+                action='COORDINATOR_MESSAGE_SENT',
+                details=f"Message sent in administrator-coordinator thread for {coordinator.full_name}.",
+                request=request,
+            )
+            if request.user.is_hod:
+                return redirect('accounts:coordinator_communication', user_id=coordinator.id)
+            return redirect('accounts:my_communication')
+
+    return render(request, 'accounts/coordinator_communication.html', {
+        'coordinator': coordinator,
+        'conversation': conversation,
+        'thread_messages': conversation.messages.select_related('sender'),
+        'form': form,
     })

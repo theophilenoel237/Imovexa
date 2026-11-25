@@ -1,7 +1,9 @@
 import uuid
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from apps.catalog.models import Listing
 
 
@@ -12,16 +14,16 @@ class Inquiry(models.Model):
     """
 
     class Status(models.TextChoices):
-        NEW = 'NEW', 'New / Unassigned'
-        ASSIGNED = 'ASSIGNED', 'Assigned'
-        IN_PROGRESS = 'IN_PROGRESS', 'In Progress'
-        RESOLVED = 'RESOLVED', 'Resolved'
-        CLOSED = 'CLOSED', 'Closed'
+        NEW = 'NEW', _('New / Unassigned')
+        ASSIGNED = 'ASSIGNED', _('Assigned')
+        IN_PROGRESS = 'IN_PROGRESS', _('In Progress')
+        RESOLVED = 'RESOLVED', _('Resolved')
+        CLOSED = 'CLOSED', _('Closed')
 
     class ContactChannel(models.TextChoices):
-        WHATSAPP = 'WHATSAPP', 'WhatsApp'
-        PHONE_CALL = 'CALL', 'Phone Call'
-        EMAIL = 'EMAIL', 'Email'
+        WHATSAPP = 'WHATSAPP', _('WhatsApp')
+        PHONE_CALL = 'CALL', _('Phone Call')
+        EMAIL = 'EMAIL', _('Email')
 
     reference_number = models.CharField(
         max_length=30,
@@ -137,11 +139,11 @@ class Appointment(models.Model):
     Scheduled property or vehicle visit requested by a customer.
     """
     class Status(models.TextChoices):
-        REQUESTED = 'REQUESTED', 'Visit Requested'
-        CONFIRMED = 'CONFIRMED', 'Visit Confirmed'
-        RESCHEDULED = 'RESCHEDULED', 'Rescheduled'
-        COMPLETED = 'COMPLETED', 'Completed'
-        CANCELLED = 'CANCELLED', 'Cancelled'
+        REQUESTED = 'REQUESTED', _('Visit Requested')
+        CONFIRMED = 'CONFIRMED', _('Visit Confirmed')
+        RESCHEDULED = 'RESCHEDULED', _('Rescheduled')
+        COMPLETED = 'COMPLETED', _('Completed')
+        CANCELLED = 'CANCELLED', _('Cancelled')
 
     inquiry = models.OneToOneField(Inquiry, on_delete=models.CASCADE, related_name='appointment')
     listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name='appointments')
@@ -170,3 +172,29 @@ class Appointment(models.Model):
 
     def __str__(self):
         return f"Visit for {self.listing.title} on {self.requested_date} ({self.get_status_display()})"
+
+
+class CustomerRating(models.Model):
+    inquiry = models.OneToOneField(Inquiry, on_delete=models.CASCADE, related_name='customer_rating')
+    agent = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='customer_ratings',
+    )
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    score = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
+    feedback = models.TextField(blank=True)
+    issued_at = models.DateTimeField(default=timezone.now)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-issued_at']
+
+    @property
+    def is_submitted(self):
+        return self.submitted_at is not None

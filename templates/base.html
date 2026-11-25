@@ -1,5 +1,6 @@
+{% load i18n %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ CURRENT_LANGUAGE|default:'en' }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -33,86 +34,135 @@
           <!-- Public Navigation Links -->
           <ul class="navbar-nav me-auto mb-2 mb-lg-0">
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'catalog:home' %}"><i class="bi bi-house-door me-1"></i>Home</a>
+              <a class="nav-link" href="{% url 'catalog:home' %}"><i class="bi bi-house-door me-1"></i>{% trans "Home" %}</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'catalog:search' %}?type=RENT"><i class="bi bi-key me-1"></i>For Rent</a>
+              <a class="nav-link" href="{% url 'catalog:search' %}?type=RENT"><i class="bi bi-key me-1"></i>{% trans "For Rent" %}</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'catalog:search' %}?type=SALE"><i class="bi bi-tag me-1"></i>For Sale</a>
+              <a class="nav-link" href="{% url 'catalog:search' %}?type=SALE"><i class="bi bi-tag me-1"></i>{% trans "For Sale" %}</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'catalog:search' %}?category=vehicles"><i class="bi bi-car-front me-1"></i>Vehicles</a>
+              <a class="nav-link" href="{% url 'catalog:search' %}?category=vehicles"><i class="bi bi-car-front me-1"></i>{% trans "Vehicles" %}</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'core:about' %}">About Us</a>
+              <a class="nav-link" href="{% url 'core:about' %}">{% trans "About Us" %}</a>
             </li>
           </ul>
 
           <!-- Role-Based Right Menu -->
           <ul class="navbar-nav align-items-lg-center gap-2">
+            <!-- Language Switcher Dropdown (English / French) -->
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle btn btn-sm btn-light border px-2 py-1 d-inline-flex align-items-center gap-1 shadow-sm rounded-pill" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="{% trans 'Language' %}">
+                <i class="bi bi-translate text-primary"></i>
+                <span class="fw-bold small">{% if CURRENT_LANGUAGE == 'fr' %}🇫🇷 FR{% else %}🇬🇧 EN{% endif %}</span>
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2 py-1" style="min-width: 150px;">
+                <li><h6 class="dropdown-header text-uppercase small fw-bold text-muted">{% trans "Language" %}</h6></li>
+                <li>
+                  <form method="post" action="{% url 'core:set_language' 'en' %}" class="m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="dropdown-item d-flex align-items-center justify-content-between py-2 small {% if CURRENT_LANGUAGE == 'en' %}active fw-bold{% endif %}">
+                      <span>🇬🇧 English</span>
+                      {% if CURRENT_LANGUAGE == 'en' %}<i class="bi bi-check2 text-success ms-2"></i>{% endif %}
+                    </button>
+                  </form>
+                </li>
+                <li>
+                  <form method="post" action="{% url 'core:set_language' 'fr' %}" class="m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="dropdown-item d-flex align-items-center justify-content-between py-2 small {% if CURRENT_LANGUAGE == 'fr' %}active fw-bold{% endif %}">
+                      <span>🇫🇷 Français</span>
+                      {% if CURRENT_LANGUAGE == 'fr' %}<i class="bi bi-check2 text-success ms-2"></i>{% endif %}
+                    </button>
+                  </form>
+                </li>
+              </ul>
+            </li>
+
             {% if user.is_authenticated %}
               {% if user.is_hod %}
                 <!-- HOD Administrator Menu -->
                 <li class="nav-item dropdown">
                   <a class="nav-link dropdown-toggle btn btn-outline-primary border-primary text-primary px-3 py-1 d-flex align-items-center gap-1" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bi bi-shield-lock-fill text-warning"></i>
-                    <span>HOD Command Center</span>
+                    <span>{% trans "HOD Command Center" %}</span>
                     {% if pending_coordinators_count or unassigned_inquiries_count %}
                       <span class="badge bg-danger rounded-pill ms-1">{{ pending_coordinators_count|add:unassigned_inquiries_count }}</span>
                     {% endif %}
                   </a>
                   <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
-                    <li><h6 class="dropdown-header text-uppercase text-muted fw-bold">Administration</h6></li>
+                    <li><h6 class="dropdown-header text-uppercase text-muted fw-bold">{% trans "Administration" %}</h6></li>
                     <li>
                       <a class="dropdown-item d-flex justify-content-between align-items-center" href="{% url 'dashboard:hod_dashboard' %}">
-                        <span><i class="bi bi-speedometer2 me-2 text-primary"></i>Executive Dashboard</span>
+                        <span><i class="bi bi-speedometer2 me-2 text-primary"></i>{% trans "Executive Dashboard" %}</span>
                       </a>
                     </li>
                     <li>
                       <a class="dropdown-item d-flex justify-content-between align-items-center" href="{% url 'accounts:hod_coordinators_list' %}">
-                        <span><i class="bi bi-people me-2 text-info"></i>Coordinator Approvals</span>
+                        <span><i class="bi bi-people me-2 text-info"></i>{% trans "Coordinator Approvals" %}</span>
                         {% if pending_coordinators_count %}
                           <span class="badge bg-danger rounded-pill">{{ pending_coordinators_count }}</span>
                         {% endif %}
                       </a>
                     </li>
+                    <li><a class="dropdown-item" href="{% url 'accounts:hod_accounts_list' %}"><i class="bi bi-person-vcard me-2"></i>{% trans "All Accounts" %}</a></li>
+                    <li>
+                      <a class="dropdown-item d-flex justify-content-between align-items-center" href="{% url 'accounts:hod_subscriptions' %}">
+                        <span><i class="bi bi-credit-card me-2"></i>{% trans "Subscription Payments" %}</span>
+                        {% if pending_subscriptions_count %}
+                          <span class="badge bg-warning text-dark rounded-pill">{{ pending_subscriptions_count }}</span>
+                        {% endif %}
+                      </a>
+                    </li>
+                    <li>
+                      <a class="dropdown-item" href="{% url 'accounts:hod_communications_list' %}">
+                        <i class="bi bi-chat-left-text me-2 text-primary"></i>{% trans "Coordinator Messages" %}
+                      </a>
+                    </li>
                     <li>
                       <a class="dropdown-item d-flex justify-content-between align-items-center" href="{% url 'inquiries:hod_inbox' %}">
-                        <span><i class="bi bi-envelope me-2 text-warning"></i>Central Inquiries Inbox</span>
+                        <span><i class="bi bi-envelope me-2 text-warning"></i>{% trans "Central Inquiries Inbox" %}</span>
                         {% if unassigned_inquiries_count %}
                           <span class="badge bg-danger rounded-pill">{{ unassigned_inquiries_count }}</span>
                         {% endif %}
                       </a>
                     </li>
                     <li>
-                      <a class="dropdown-item" href="{% url 'catalog:hod_all_listings' %}">
-                        <i class="bi bi-grid-3x3-gap me-2 text-secondary"></i>All Listings (Moderate)
+                      <a class="dropdown-item d-flex justify-content-between align-items-center" href="{% url 'catalog:hod_all_listings' %}">
+                        <span><i class="bi bi-grid-3x3-gap me-2 text-secondary"></i>{% trans "All Listings (Moderate)" %}</span>
+                        {% if pending_sale_reviews_count %}
+                          <span class="badge bg-warning text-dark rounded-pill">{{ pending_sale_reviews_count }}</span>
+                        {% endif %}
                       </a>
                     </li>
                     <li>
                       <a class="dropdown-item" href="{% url 'catalog:hod_categories' %}">
-                        <i class="bi bi-tags me-2 text-success"></i>Category Manager
+                        <i class="bi bi-tags me-2 text-success"></i>{% trans "Category Manager" %}
                       </a>
                     </li>
                     <li>
                       <a class="dropdown-item" href="{% url 'core:audit_logs' %}">
-                        <i class="bi bi-journal-text me-2 text-dark"></i>Audit Activity Logs
+                        <i class="bi bi-journal-text me-2 text-dark"></i>{% trans "Audit Activity Logs" %}
                       </a>
                     </li>
                     <li><hr class="dropdown-divider"></li>
                     <li>
                       <a class="dropdown-item text-primary" href="{% url 'catalog:home' %}">
-                        <i class="bi bi-eye me-2"></i>View As Ordinary Visitor
+                        <i class="bi bi-eye me-2"></i>{% trans "View As Ordinary Visitor" %}
                       </a>
                     </li>
                   </ul>
                 </li>
               {% elif user.is_coordinator %}
                 <!-- Coordinator Menu -->
+                {% if user.can_manage_listings %}
                 <li class="nav-item">
                   <a class="btn btn-sm btn-outline-success d-flex align-items-center gap-1" href="{% url 'catalog:coordinator_listing_create' %}">
-                    <i class="bi bi-plus-circle"></i> Add Listing
+                    <i class="bi bi-plus-circle"></i> {% trans "Add Listing" %}
                   </a>
                 </li>
                 <li class="nav-item">
@@ -125,14 +175,27 @@
                     {% endif %}
                   </a>
                 </li>
+                {% endif %}
                 <li class="nav-item">
-                  <a class="nav-link" href="{% url 'dashboard:coordinator_dashboard' %}">
-                    <i class="bi bi-kanban me-1"></i>Dashboard
+                  <a class="nav-link" href="{% url 'accounts:subscriptions' %}">
+                    <i class="bi bi-credit-card me-1"></i>{% trans "Plans" %}
                   </a>
                 </li>
                 <li class="nav-item">
+                  <a class="nav-link" href="{% url 'dashboard:coordinator_dashboard' %}">
+                    <i class="bi bi-kanban me-1"></i>{% trans "Dashboard" %}
+                  </a>
+                </li>
+                {% if user.can_manage_listings %}
+                <li class="nav-item">
                   <a class="nav-link" href="{% url 'catalog:coordinator_listings' %}">
-                    <i class="bi bi-card-checklist me-1"></i>My Listings
+                    <i class="bi bi-card-checklist me-1"></i>{% trans "My Listings" %}
+                  </a>
+                </li>
+                {% endif %}
+                <li class="nav-item">
+                  <a class="nav-link" href="{% url 'accounts:my_communication' %}">
+                    <i class="bi bi-chat-left-text me-1"></i>{% trans "Administrator" %}
                   </a>
                 </li>
               {% endif %}
@@ -147,23 +210,23 @@
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
                   <li class="px-3 py-2 text-muted small border-bottom">
-                    Role: <strong class="text-dark">{{ user.get_role_display }}</strong><br>
-                    Status: <span class="badge bg-success">{{ user.get_status_display }}</span>
+                    {% trans "Role" %}: <strong class="text-dark">{{ user.get_role_display }}</strong><br>
+                    {% trans "Status" %}: <span class="badge bg-success">{{ user.get_status_display }}</span>
                   </li>
-                  <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i>My Profile</a></li>
+                  <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i>{% trans "My Profile" %}</a></li>
                   <li><hr class="dropdown-divider"></li>
-                  <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+                  <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right me-2"></i>{% trans "Sign Out" %}</a></li>
                 </ul>
               </li>
 
             {% else %}
               <!-- Anonymous Visitor Menu -->
               <li class="nav-item">
-                <a class="nav-link" href="{% url 'accounts:login' %}"><i class="bi bi-box-arrow-in-right me-1"></i>Sign In</a>
+                <a class="nav-link" href="{% url 'accounts:login' %}"><i class="bi bi-box-arrow-in-right me-1"></i>{% trans "Sign In" %}</a>
               </li>
               <li class="nav-item">
                 <a class="btn btn-primary px-3 shadow-sm rounded-pill d-flex align-items-center gap-1" href="{% url 'accounts:register' %}">
-                  <i class="bi bi-briefcase"></i> Become a Coordinator
+                  <i class="bi bi-briefcase"></i> {% trans "Become a Coordinator" %}
                 </a>
               </li>
             {% endif %}
@@ -210,7 +273,7 @@
             <span class="brand-badge"><i class="bi bi-geo-alt-fill me-1"></i>Imovexa</span>
           </h5>
           <p class="small text-secondary mt-2">
-            The next-generation location-based property and vehicle marketplace. Find houses, apartments, land, and cars directly in your target neighborhood without traveling door to door.
+            {% trans "The next-generation location-based property and vehicle marketplace. Find houses, apartments, land, and cars directly in your target neighborhood without traveling door to door." %}
           </p>
           <div class="d-flex gap-3 text-secondary mt-3">
             <a href="#" class="fs-5"><i class="bi bi-facebook"></i></a>
@@ -221,18 +284,18 @@
         </div>
 
         <div class="col-lg-2 col-md-3 col-6">
-          <h6 class="text-white text-uppercase fw-bold mb-3 small">Browse Categories</h6>
+          <h6 class="text-white text-uppercase fw-bold mb-3 small">{% trans "Browse Categories" %}</h6>
           <ul class="list-unstyled small">
-            <li class="mb-2"><a href="{% url 'catalog:search' %}?type=RENT">Houses for Rent</a></li>
-            <li class="mb-2"><a href="{% url 'catalog:search' %}?type=SALE">Houses for Sale</a></li>
-            <li class="mb-2"><a href="{% url 'catalog:search' %}?category=land">Plots & Land</a></li>
-            <li class="mb-2"><a href="{% url 'catalog:search' %}?category=vehicles">Cars & Vehicles</a></li>
-            <li class="mb-2"><a href="{% url 'catalog:search' %}?category=commercial">Commercial Spaces</a></li>
+            <li class="mb-2"><a href="{% url 'catalog:search' %}?type=RENT">{% trans "Houses for Rent" %}</a></li>
+            <li class="mb-2"><a href="{% url 'catalog:search' %}?type=SALE">{% trans "Houses for Sale" %}</a></li>
+            <li class="mb-2"><a href="{% url 'catalog:search' %}?category=land">{% trans "Plots & Land" %}</a></li>
+            <li class="mb-2"><a href="{% url 'catalog:search' %}?category=vehicles">{% trans "Cars & Vehicles" %}</a></li>
+            <li class="mb-2"><a href="{% url 'catalog:search' %}?category=commercial">{% trans "Commercial Spaces" %}</a></li>
           </ul>
         </div>
 
         <div class="col-lg-3 col-md-3 col-6">
-          <h6 class="text-white text-uppercase fw-bold mb-3 small">Popular Neighborhoods</h6>
+          <h6 class="text-white text-uppercase fw-bold mb-3 small">{% trans "Popular Neighborhoods" %}</h6>
           <ul class="list-unstyled small">
             <li class="mb-2"><a href="{% url 'catalog:search' %}?location=Chirak"><i class="bi bi-geo-alt me-1 text-primary"></i>Chirak (Douala)</a></li>
             <li class="mb-2"><a href="{% url 'catalog:search' %}?location=Bonapriso"><i class="bi bi-geo-alt me-1 text-primary"></i>Bonapriso (Douala)</a></li>
@@ -242,21 +305,21 @@
         </div>
 
         <div class="col-lg-3 col-md-6">
-          <h6 class="text-white text-uppercase fw-bold mb-3 small">Organization & Help</h6>
+          <h6 class="text-white text-uppercase fw-bold mb-3 small">{% trans "Organization & Help" %}</h6>
           <ul class="list-unstyled small">
-            <li class="mb-2"><a href="{% url 'core:about' %}">About Imovexa</a></li>
-            <li class="mb-2"><a href="{% url 'core:faq' %}">Frequently Asked Questions</a></li>
-            <li class="mb-2"><a href="{% url 'core:contact' %}">Contact Customer Support</a></li>
-            <li class="mb-2"><a href="{% url 'core:terms' %}">Terms & Privacy Policy</a></li>
-            <li class="mb-2"><a href="{% url 'accounts:register' %}" class="text-warning">Become an Approved Coordinator</a></li>
+            <li class="mb-2"><a href="{% url 'core:about' %}">{% trans "About Imovexa" %}</a></li>
+            <li class="mb-2"><a href="{% url 'core:faq' %}">{% trans "Frequently Asked Questions" %}</a></li>
+            <li class="mb-2"><a href="{% url 'core:contact' %}">{% trans "Contact Customer Support" %}</a></li>
+            <li class="mb-2"><a href="{% url 'core:terms' %}">{% trans "Terms & Privacy Policy" %}</a></li>
+            <li class="mb-2"><a href="{% url 'accounts:register' %}" class="text-warning">{% trans "Become an Approved Coordinator" %}</a></li>
           </ul>
         </div>
       </div>
 
-      <div class="border-top border-secondary pt-3 d-flex flex-column flex-sm-row justify-content-between align-items-center small text-secondary">
-        <div>&copy; 2026 Imovexa Marketplace. All rights reserved.</div>
-        <div class="mt-2 mt-sm-0">
-          Powered by Imovexa Central Administration System
+      <div class="border-top border-secondary pt-3 d-flex flex-column flex-md-row justify-content-between align-items-center small text-secondary gap-2">
+        <div>&copy; 2026 Imovexa Marketplace. {% trans "All rights reserved." %}</div>
+        <div>
+          <span>{% trans "Powered by Imovexa Central Administration System" %}</span>
         </div>
       </div>
     </div>

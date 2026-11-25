@@ -3,6 +3,36 @@ from django.db import models
 from django.conf import settings
 from django.utils import timezone
 from django.utils.text import slugify
+from django.utils.translation import gettext_lazy as _
+from .storage import ProtectedDocumentStorage
+
+
+CATEGORY_TRANSLATIONS = {
+    'Residential Properties': 'Biens Résidentiels',
+    'Land & Plots': 'Terrains & Parcelles',
+    'Vehicles': 'Véhicules & Voitures',
+    'Commercial Properties': 'Locaux Commerciaux',
+    'Commercial Property': 'Bien Commercial',
+    'Other': 'Autre',
+}
+
+SUBCATEGORY_TRANSLATIONS = {
+    'House': 'Maison',
+    'Apartment': 'Appartement',
+    'Studio': 'Studio',
+    'Room': 'Chambre',
+    'Villa': 'Villa',
+    'Residential Plot': 'Parcelle Résidentielle',
+    'Commercial Land': 'Terrain Commercial',
+    'Agricultural Land': 'Terrain Agricole',
+    'Car / Sedan': 'Voiture / Berline',
+    'SUV / 4x4': 'SUV / 4x4',
+    'Van / Minibus': 'Van / Minibus',
+    'Motorcycle': 'Moto',
+    'Shop / Boutique': 'Boutique / Magasin',
+    'Office Space': 'Espace de Bureaux',
+    'Warehouse': 'Entrepôt',
+}
 
 
 class Category(models.Model):
@@ -11,13 +41,14 @@ class Category(models.Model):
     Managed by the HOD.
     """
     class CategoryType(models.TextChoices):
-        PROPERTY = 'PROPERTY', 'Residential Property'
-        LAND = 'LAND', 'Land & Plots'
-        VEHICLE = 'VEHICLE', 'Vehicles'
-        COMMERCIAL = 'COMMERCIAL', 'Commercial Property'
-        OTHER = 'OTHER', 'Other'
+        PROPERTY = 'PROPERTY', _('Residential Property')
+        LAND = 'LAND', _('Land & Plots')
+        VEHICLE = 'VEHICLE', _('Vehicles')
+        COMMERCIAL = 'COMMERCIAL', _('Commercial Property')
+        OTHER = 'OTHER', _('Other')
 
     name = models.CharField(max_length=100, unique=True)
+    name_fr = models.CharField(max_length=100, blank=True)
     slug = models.SlugField(max_length=120, unique=True, blank=True)
     category_type = models.CharField(
         max_length=20,
@@ -37,10 +68,20 @@ class Category(models.Model):
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = slugify(self.name)
+        if not self.name_fr:
+            self.name_fr = CATEGORY_TRANSLATIONS.get(self.name, self.name)
         super().save(*args, **kwargs)
 
-    def __str__(self):
+    @property
+    def display_name(self):
+        from django.utils import translation
+        lang = translation.get_language() or 'en'
+        if lang.startswith('fr'):
+            return self.name_fr or CATEGORY_TRANSLATIONS.get(self.name, self.name)
         return self.name
+
+    def __str__(self):
+        return self.display_name
 
 
 class SubCategory(models.Model):
@@ -49,6 +90,7 @@ class SubCategory(models.Model):
     """
     category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name='subcategories')
     name = models.CharField(max_length=100)
+    name_fr = models.CharField(max_length=100, blank=True)
     slug = models.SlugField(max_length=120, blank=True)
     description = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
@@ -63,10 +105,20 @@ class SubCategory(models.Model):
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = slugify(self.name)
+        if not self.name_fr:
+            self.name_fr = SUBCATEGORY_TRANSLATIONS.get(self.name, self.name)
         super().save(*args, **kwargs)
 
+    @property
+    def display_name(self):
+        from django.utils import translation
+        lang = translation.get_language() or 'en'
+        if lang.startswith('fr'):
+            return self.name_fr or SUBCATEGORY_TRANSLATIONS.get(self.name, self.name)
+        return self.name
+
     def __str__(self):
-        return f"{self.category.name} > {self.name}"
+        return f"{self.category.display_name} > {self.display_name}"
 
 
 class Location(models.Model):
@@ -127,24 +179,30 @@ class Listing(models.Model):
     """
 
     class TransactionType(models.TextChoices):
-        RENT = 'RENT', 'For Rent'
-        SALE = 'SALE', 'For Sale'
-        LEASE = 'LEASE', 'For Lease'
+        RENT = 'RENT', _('For Rent')
+        SALE = 'SALE', _('For Sale')
+        LEASE = 'LEASE', _('For Lease')
 
     class PricePeriod(models.TextChoices):
-        MONTHLY = 'MONTHLY', 'Per Month'
-        DAILY = 'DAILY', 'Per Day'
-        YEARLY = 'YEARLY', 'Per Year'
-        ONE_TIME = 'TOTAL', 'Total Purchase Price'
+        MONTHLY = 'MONTHLY', _('Per Month')
+        DAILY = 'DAILY', _('Per Day')
+        YEARLY = 'YEARLY', _('Per Year')
+        ONE_TIME = 'TOTAL', _('Total Purchase Price')
 
     class Status(models.TextChoices):
-        DRAFT = 'DRAFT', 'Draft'
-        AVAILABLE = 'AVAILABLE', 'Available'
-        RESERVED = 'RESERVED', 'Reserved'
-        RENTED = 'RENTED', 'Rented'
-        SOLD = 'SOLD', 'Sold'
-        UNAVAILABLE = 'UNAVAILABLE', 'Unavailable'
-        ARCHIVED = 'ARCHIVED', 'Archived'
+        DRAFT = 'DRAFT', _('Draft')
+        AVAILABLE = 'AVAILABLE', _('Available')
+        RESERVED = 'RESERVED', _('Reserved')
+        RENTED = 'RENTED', _('Rented')
+        SOLD = 'SOLD', _('Sold')
+        UNAVAILABLE = 'UNAVAILABLE', _('Unavailable')
+        ARCHIVED = 'ARCHIVED', _('Archived')
+
+    class SaleReviewStatus(models.TextChoices):
+        NOT_REQUIRED = 'NOT_REQUIRED', _('Not Required')
+        PENDING = 'PENDING', _('Pending Administrator Review')
+        APPROVED = 'APPROVED', _('Approved')
+        REJECTED = 'REJECTED', _('Changes Required')
 
     # Identification & Ownership
     reference_code = models.CharField(
@@ -162,8 +220,10 @@ class Listing(models.Model):
 
     # Core Details
     title = models.CharField(max_length=255)
+    title_fr = models.CharField('French Title', max_length=255, blank=True)
     slug = models.SlugField(max_length=280, unique=True, blank=True)
     description = models.TextField('Full Description')
+    description_fr = models.TextField('French Full Description', blank=True)
     
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='listings')
     subcategory = models.ForeignKey(SubCategory, on_delete=models.PROTECT, related_name='listings')
@@ -195,6 +255,12 @@ class Listing(models.Model):
         db_index=True
     )
     status_changed_at = models.DateTimeField(default=timezone.now)
+    sale_review_status = models.CharField(
+        max_length=16,
+        choices=SaleReviewStatus.choices,
+        default=SaleReviewStatus.NOT_REQUIRED,
+        db_index=True,
+    )
 
     # ==========================================
     # Residential & Commercial Property Specs
@@ -213,14 +279,14 @@ class Listing(models.Model):
     # Vehicle Specifics
     # ==========================================
     class Transmission(models.TextChoices):
-        AUTOMATIC = 'AUTO', 'Automatic'
-        MANUAL = 'MANUAL', 'Manual'
+        AUTOMATIC = 'AUTO', _('Automatic')
+        MANUAL = 'MANUAL', _('Manual')
 
     class FuelType(models.TextChoices):
-        PETROL = 'PETROL', 'Petrol / Essence'
-        DIESEL = 'DIESEL', 'Diesel / Gasoil'
-        HYBRID = 'HYBRID', 'Hybrid'
-        ELECTRIC = 'ELECTRIC', 'Electric'
+        PETROL = 'PETROL', _('Petrol / Essence')
+        DIESEL = 'DIESEL', _('Diesel / Gasoil')
+        HYBRID = 'HYBRID', _('Hybrid')
+        ELECTRIC = 'ELECTRIC', _('Electric')
 
     vehicle_make = models.CharField('Make (Brand)', max_length=80, blank=True)
     vehicle_model = models.CharField('Model', max_length=80, blank=True)
@@ -260,6 +326,15 @@ class Listing(models.Model):
         ordering = ['-created_at']
 
     def save(self, *args, **kwargs):
+        if self._state.adding:
+            if (
+                self.listing_type == self.TransactionType.SALE
+                and self.sale_review_status == self.SaleReviewStatus.NOT_REQUIRED
+            ):
+                self.sale_review_status = self.SaleReviewStatus.PENDING
+        elif self.listing_type != self.TransactionType.SALE:
+            self.sale_review_status = self.SaleReviewStatus.NOT_REQUIRED
+
         if not self.reference_code:
             prefix = 'IMX'
             if self.category.category_type == Category.CategoryType.VEHICLE:
@@ -283,7 +358,23 @@ class Listing(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"[{self.reference_code}] {self.title} - {self.get_status_display()}"
+        return f"[{self.reference_code}] {self.display_title} - {self.get_status_display()}"
+
+    @property
+    def display_title(self):
+        from django.utils import translation
+        lang = translation.get_language() or 'en'
+        if lang.startswith('fr') and self.title_fr:
+            return self.title_fr
+        return self.title
+
+    @property
+    def display_description(self):
+        from django.utils import translation
+        lang = translation.get_language() or 'en'
+        if lang.startswith('fr') and self.description_fr:
+            return self.description_fr
+        return self.description
 
     @property
     def is_publicly_visible(self):
@@ -334,3 +425,16 @@ class ListingImage(models.Model):
 
     def __str__(self):
         return f"Image for {self.listing.reference_code}"
+
+
+class ListingDocument(models.Model):
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name='documents')
+    file = models.FileField(storage=ProtectedDocumentStorage(), upload_to='listing_documents/')
+    title = models.CharField(max_length=150)
+    uploaded_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['uploaded_at']
+
+    def __str__(self):
+        return f"{self.title} ({self.listing.reference_code})"

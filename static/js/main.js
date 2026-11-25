@@ -13,8 +13,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!categorySelect) return;
     const selectedText = categorySelect.options[categorySelect.selectedIndex]?.text?.toLowerCase() || '';
 
-    const isVehicle = selectedText.includes('vehicle') || selectedText.includes('car');
-    const isLand = selectedText.includes('land') || selectedText.includes('plot');
+    const isVehicle = selectedText.includes('vehicle') || selectedText.includes('car') || selectedText.includes('véhicule') || selectedText.includes('voiture');
+    const isLand = selectedText.includes('land') || selectedText.includes('plot') || selectedText.includes('terrain') || selectedText.includes('parcelle');
     const isProperty = !isVehicle && !isLand;
 
     if (propertySpecsSection) propertySpecsSection.style.display = isProperty ? 'block' : 'none';
@@ -25,6 +25,20 @@ document.addEventListener('DOMContentLoaded', function () {
   if (categorySelect) {
     categorySelect.addEventListener('change', updateCategoryFieldsets);
     updateCategoryFieldsets();
+  }
+
+  // 1b. Toggle Sale Verification Documents section when transaction type is SALE
+  const listingTypeSelect = document.getElementById('id_listing_type');
+  const saleDocumentsSection = document.getElementById('sale-documents-section');
+
+  function updateSaleDocumentsSection() {
+    if (!listingTypeSelect || !saleDocumentsSection) return;
+    saleDocumentsSection.style.display = listingTypeSelect.value === 'SALE' ? 'block' : 'none';
+  }
+
+  if (listingTypeSelect && saleDocumentsSection) {
+    listingTypeSelect.addEventListener('change', updateSaleDocumentsSection);
+    updateSaleDocumentsSection();
   }
 
   // 2. Listing Detail Photo Gallery Thumbnail Switching

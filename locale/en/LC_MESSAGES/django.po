@@ -1,0 +1,49 @@
+# English translations for Imovexa platform.
+# Copyright (C) 2026 Imovexa
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Imovexa 1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-19 22:00+0100\n"
+"PO-Revision-Date: 2026-10-19 22:00+0100\n"
+"Last-Translator: Imovexa Team\n"
+"Language-Team: English\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "English"
+msgstr "English"
+
+msgid "French"
+msgstr "French"
+
+msgid "Language"
+msgstr "Language"
+
+msgid "Home"
+msgstr "Home"
+
+msgid "For Rent"
+msgstr "For Rent"
+
+msgid "For Sale"
+msgstr "For Sale"
+
+msgid "Vehicles"
+msgstr "Vehicles"
+
+msgid "About Us"
+msgstr "About Us"
+
+msgid "Sign In"
+msgstr "Sign In"
+
+msgid "Sign Out"
+msgstr "Sign Out"
+
+msgid "Become a Coordinator"
+msgstr "Become a Coordinator"

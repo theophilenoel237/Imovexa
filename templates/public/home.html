@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
-{% load humanize %}
+{% load humanize i18n %}
 
-{% block title %}Imovexa - Find Properties & Vehicles In Your Neighborhood{% endblock %}
+{% block title %}{% trans "Imovexa - Find Properties & Vehicles In Your Neighborhood" %}{% endblock %}
 
 {% block content %}
 <!-- Hero Section with Unified Location Search -->
@@ -10,13 +10,13 @@
     <div class="row justify-content-center text-center mb-4">
       <div class="col-lg-10">
         <span class="badge bg-primary-subtle text-primary border border-primary px-3 py-2 rounded-pill fw-bold text-uppercase mb-3">
-          <i class="bi bi-geo-alt-fill me-1"></i>Location-Based Marketplace
+          <i class="bi bi-geo-alt-fill me-1"></i>{% trans "Location-Based Marketplace" %}
         </span>
         <h1 class="display-5 fw-bold text-white mb-3">
-          Find Houses, Land & Vehicles Near You
+          {% trans "Find Houses, Land & Vehicles Near You" %}
         </h1>
         <p class="lead text-light opacity-90 mx-auto" style="max-width: 720px;">
-          Stop walking from street to street looking for properties. Search by specific neighborhood, check photos and exact coordinates, and schedule a visit in seconds.
+          {% trans "Stop walking from street to street looking for properties. Search by specific neighborhood, check photos and exact coordinates, and schedule a visit in seconds." %}
         </p>
       </div>
     </div>
@@ -31,22 +31,22 @@
               <!-- Location Input -->
               <div class="col-md-4">
                 <label class="form-label small fw-bold text-muted mb-1">
-                  <i class="bi bi-geo-alt text-primary me-1"></i>Neighborhood / City
+                  <i class="bi bi-geo-alt text-primary me-1"></i>{% trans "Neighborhood / City" %}
                 </label>
                 <div class="input-group">
-                  <input type="text" name="location" class="form-control" placeholder="e.g. Chirak, Douala" aria-label="Location">
+                  <input type="text" name="location" class="form-control" placeholder="{% trans 'e.g. Chirak, Douala' %}" aria-label="{% trans 'Location Details' %}">
                 </div>
               </div>
 
               <!-- Category -->
               <div class="col-md-3 col-sm-6">
                 <label class="form-label small fw-bold text-muted mb-1">
-                  <i class="bi bi-tags text-primary me-1"></i>Category
+                  <i class="bi bi-tags text-primary me-1"></i>{% trans "Category" %}
                 </label>
                 <select name="category" class="form-select">
-                  <option value="">All Categories</option>
+                  <option value="">{% trans "All Categories" %}</option>
                   {% for cat in categories %}
-                    <option value="{{ cat.slug }}">{{ cat.name }}</option>
+                    <option value="{{ cat.slug }}">{{ cat.display_name }}</option>
                   {% endfor %}
                 </select>
               </div>
@@ -54,12 +54,12 @@
               <!-- Transaction Type -->
               <div class="col-md-2 col-sm-6">
                 <label class="form-label small fw-bold text-muted mb-1">
-                  <i class="bi bi-arrow-left-right text-primary me-1"></i>Type
+                  <i class="bi bi-arrow-left-right text-primary me-1"></i>{% trans "Type" %}
                 </label>
                 <select name="type" class="form-select">
-                  <option value="">Rent or Sale</option>
-                  <option value="RENT">For Rent</option>
-                  <option value="SALE">For Sale</option>
+                  <option value="">{% trans "Rent or Sale" %}</option>
+                  <option value="RENT">{% trans "For Rent" %}</option>
+                  <option value="SALE">{% trans "For Sale" %}</option>
                 </select>
               </div>
 
@@ -67,7 +67,7 @@
               <div class="col-md-3">
                 <label class="form-label d-none d-md-block">&nbsp;</label>
                 <button type="submit" class="btn btn-primary w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm">
-                  <i class="bi bi-search"></i> Search Listings
+                  <i class="bi bi-search"></i> {% trans "Search Listings" %}
                 </button>
               </div>
 
@@ -75,7 +75,7 @@
 
             <!-- Quick Neighborhood Shortcuts -->
             <div class="mt-3 pt-3 border-top d-flex align-items-center flex-wrap gap-2 text-muted small">
-              <span class="fw-semibold"><i class="bi bi-fire text-danger me-1"></i>Popular Quarters:</span>
+              <span class="fw-semibold"><i class="bi bi-fire text-danger me-1"></i>{% trans "Popular Quarters:" %}</span>
               {% for quarter in popular_quarters %}
                 <a href="{% url 'catalog:search' %}?location={{ quarter.name }}" class="badge bg-light text-dark text-decoration-none border px-2 py-1">
                   {{ quarter.name }} ({{ quarter.city }})
@@ -93,8 +93,8 @@
 <section class="py-5 bg-white border-bottom">
   <div class="container">
     <div class="text-center mb-4">
-      <h3 class="fw-bold">Explore By Classification</h3>
-      <p class="text-muted">Discover properties and vehicles grouped by professional categories</p>
+      <h3 class="fw-bold">{% trans "Explore By Classification" %}</h3>
+      <p class="text-muted">{% trans "Discover properties and vehicles grouped by professional categories" %}</p>
     </div>
 
     <div class="row g-4 justify-content-center">
@@ -105,8 +105,8 @@
               <div class="rounded-circle bg-white shadow-sm d-inline-flex align-items-center justify-content-center mx-auto mb-2 text-primary" style="width: 58px; height: 58px; font-size: 1.6rem;">
                 <i class="{{ cat.icon }}"></i>
               </div>
-              <h6 class="fw-bold text-dark mb-1">{{ cat.name }}</h6>
-              <span class="small text-muted">{{ cat.subcategories.count }} subcategories</span>
+              <h6 class="fw-bold text-dark mb-1">{{ cat.display_name }}</h6>
+              <span class="small text-muted">{{ cat.subcategories.count }} {% trans "subcategories" %}</span>
             </div>
           </a>
         </div>
@@ -121,11 +121,11 @@
   <div class="container">
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
-        <span class="badge bg-warning text-dark text-uppercase fw-bold px-2 py-1">Selected by HOD</span>
-        <h3 class="fw-bold mt-1 mb-0">Featured Listings</h3>
+        <span class="badge bg-warning text-dark text-uppercase fw-bold px-2 py-1">{% trans "Selected by HOD" %}</span>
+        <h3 class="fw-bold mt-1 mb-0">{% trans "Featured Verified Listings" %}</h3>
       </div>
       <a href="{% url 'catalog:search' %}" class="btn btn-outline-primary rounded-pill btn-sm px-3">
-        View All <i class="bi bi-arrow-right"></i>
+        {% trans "Browse All Listings" %} <i class="bi bi-arrow-right"></i>
       </a>
     </div>
 
@@ -143,11 +143,11 @@
   <div class="container">
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
-        <h3 class="fw-bold mb-1">Recently Added Listings</h3>
-        <p class="text-muted small mb-0">Available houses, apartments, vehicles, and land updated by verified coordinators</p>
+        <h3 class="fw-bold mb-1">{% trans "Recent Additions In Your Area" %}</h3>
+        <p class="text-muted small mb-0">{% trans "Freshly added verified houses, offices, and cars from our registered coordinators" %}</p>
       </div>
       <a href="{% url 'catalog:search' %}" class="btn btn-outline-dark rounded-pill btn-sm px-3">
-        See All ({{ total_available_properties }})
+        {% trans "Browse All Listings" %} ({{ total_available_properties }})
       </a>
     </div>
 
@@ -157,7 +157,7 @@
       {% empty %}
         <div class="col-12 text-center py-5">
           <i class="bi bi-inbox fs-1 text-muted"></i>
-          <h5 class="mt-2 text-muted">No listings available at the moment.</h5>
+          <h5 class="mt-2 text-muted">{% trans "No listings found matching your search criteria." %}</h5>
         </div>
       {% endfor %}
     </div>
@@ -168,8 +168,8 @@
 <section class="py-5 bg-white border-top border-bottom">
   <div class="container">
     <div class="text-center mb-5">
-      <span class="text-primary fw-bold text-uppercase small">Simple, Transparent & Safe</span>
-      <h3 class="fw-bold mt-1">How Imovexa Works</h3>
+      <span class="text-primary fw-bold text-uppercase small">{% trans "Simple, Transparent & Safe" %}</span>
+      <h3 class="fw-bold mt-1">{% trans "Why Imovexa?" %}</h3>
     </div>
 
     <div class="row g-4 text-center">
@@ -178,9 +178,9 @@
           <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3 fs-3" style="width: 60px; height: 60px;">
             1
           </div>
-          <h5 class="fw-bold">Search by Location</h5>
+          <h5 class="fw-bold">{% trans "Location-First Precision" %}</h5>
           <p class="text-muted small">
-            Specify the quarter (e.g. Chirak), city, and price range. No need to walk around under the sun asking strangers.
+            {% trans "Stop walking from street to street looking for properties. Search by specific neighborhood, check photos and exact coordinates, and schedule a visit in seconds." %}
           </p>
         </div>
       </div>
@@ -190,9 +190,9 @@
           <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3 fs-3" style="width: 60px; height: 60px;">
             2
           </div>
-          <h5 class="fw-bold">Inspect Photos & Specs</h5>
+          <h5 class="fw-bold">{% trans "Verified Coordinators" %}</h5>
           <p class="text-muted small">
-            Review detailed photo galleries, room counts, water borehole, electricity status, and exact map directions.
+            {% trans "Handpicked premium properties and inspected vehicles across prime locations" %}
           </p>
         </div>
       </div>
@@ -202,9 +202,9 @@
           <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3 fs-3" style="width: 60px; height: 60px;">
             3
           </div>
-          <h5 class="fw-bold">Schedule an In-Person Visit</h5>
+          <h5 class="fw-bold">{% trans "Direct Inquiry & Booking" %}</h5>
           <p class="text-muted small">
-            Submit a direct visit appointment. Central administration assigns your request to an authorized staff coordinator for prompt guidance.
+            {% trans "Submit a direct visit appointment. Central administration assigns your request to an authorized staff coordinator for prompt guidance." %}
           </p>
         </div>
       </div>
@@ -217,14 +217,14 @@
   <div class="container py-3">
     <div class="row align-items-center justify-content-between">
       <div class="col-lg-8">
-        <h3 class="fw-bold text-white mb-2">Are you a property manager, real estate agent, or vehicle dealer?</h3>
+        <h3 class="fw-bold text-white mb-2">{% trans "Are you a property manager, real estate agent, or vehicle dealer?" %}</h3>
         <p class="text-light opacity-90 mb-0">
-          Join Imovexa as an authorized coordinator. Publish verified listings, manage customer inquiries, and connect with serious clients in your city.
+          {% trans "Join Imovexa as an authorized coordinator. Publish verified listings, manage customer inquiries, and connect with serious clients in your city." %}
         </p>
       </div>
       <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
         <a href="{% url 'accounts:register' %}" class="btn btn-warning btn-lg px-4 fw-bold shadow rounded-pill">
-          <i class="bi bi-person-plus-fill me-1"></i> Register as Coordinator
+          <i class="bi bi-person-plus-fill me-1"></i> {% trans "Register as Coordinator" %}
         </a>
       </div>
     </div>

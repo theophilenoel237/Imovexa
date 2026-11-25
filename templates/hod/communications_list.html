@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Coordinator Messages" %} - Imovexa{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <h2 class="fw-bold mb-1">{% trans "Administrator & Coordinator Messages" %}</h2>
+      <p class="text-muted small mb-0">{% trans "Direct conversations with coordinators about listings, verification, and subscriptions" %}</p>
+    </div>
+    <a href="{% url 'dashboard:hod_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i> {% trans "Dashboard" %}
+    </a>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        <h5 class="fw-bold mb-3">{% trans "Active Conversations" %}</h5>
+        <div class="list-group list-group-flush">
+          {% for conv in conversations %}
+            <a href="{% url 'accounts:coordinator_communication' conv.coordinator.id %}" class="list-group-item list-group-item-action px-0 py-3 d-flex justify-content-between align-items-center">
+              <div>
+                <strong class="d-block">{{ conv.coordinator.full_name }}</strong>
+                <small class="text-muted">{{ conv.coordinator.email }} · {{ conv.messages_count }} {% trans "messages" %}</small>
+              </div>
+              <div class="text-end">
+                <small class="text-muted d-block">{{ conv.updated_at|date:"Y-m-d H:i" }}</small>
+                <span class="btn btn-sm btn-outline-primary mt-1">{% trans "Open" %}</span>
+              </div>
+            </a>
+          {% empty %}
+            <p class="text-muted mb-0">{% trans "No coordinator conversations started yet." %}</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        <h5 class="fw-bold mb-3">{% trans "Message a Coordinator" %}</h5>
+        <div class="list-group list-group-flush small">
+          {% for coord in coordinators %}
+            <a href="{% url 'accounts:coordinator_communication' coord.id %}" class="list-group-item list-group-item-action px-0 py-2 d-flex justify-content-between align-items-center">
+              <span>{{ coord.full_name }}</span>
+              <span class="badge bg-light text-dark border">{{ coord.get_status_display }}</span>
+            </a>
+          {% empty %}
+            <p class="text-muted mb-0">{% trans "No coordinators found." %}</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

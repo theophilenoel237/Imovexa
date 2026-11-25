@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}Contact & Support - Imovexa{% endblock %}
+{% block title %}{% trans "Contact & Support" %} - Imovexa{% endblock %}
 
 {% block content %}
 <div class="container py-5">
@@ -8,8 +9,8 @@
     <div class="col-lg-8">
       
       <div class="text-center mb-5">
-        <h2 class="display-6 fw-bold mb-2">Contact Imovexa Central Support</h2>
-        <p class="text-muted">We are here to assist with property visits, vehicle inquiries, and coordinator onboarding</p>
+        <h2 class="display-6 fw-bold mb-2">{% trans "Contact Imovexa Central Support" %}</h2>
+        <p class="text-muted">{% trans "We are here to assist with property visits, vehicle inquiries, and coordinator onboarding" %}</p>
       </div>
 
       <div class="row g-4 mb-5">
@@ -18,8 +19,8 @@
             <div class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mx-auto mb-3" style="width: 54px; height: 54px; font-size: 1.5rem;">
               <i class="bi bi-whatsapp"></i>
             </div>
-            <h6 class="fw-bold">WhatsApp Direct</h6>
-            <p class="small text-muted mb-2">Fast response for visit scheduling</p>
+            <h6 class="fw-bold">{% trans "WhatsApp Direct" %}</h6>
+            <p class="small text-muted mb-2">{% trans "Fast response for visit scheduling" %}</p>
             <a href="https://wa.me/237600000000" target="_blank" class="fw-bold text-success text-decoration-none small">+237 600 00 00 00</a>
           </div>
         </div>
@@ -29,8 +30,8 @@
             <div class="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center mx-auto mb-3" style="width: 54px; height: 54px; font-size: 1.5rem;">
               <i class="bi bi-envelope"></i>
             </div>
-            <h6 class="fw-bold">Email Support</h6>
-            <p class="small text-muted mb-2">Administrative & Coordinator queries</p>
+            <h6 class="fw-bold">{% trans "Email Support" %}</h6>
+            <p class="small text-muted mb-2">{% trans "Administrative & Coordinator queries" %}</p>
             <a href="mailto:support@imovexa.cm" class="fw-bold text-primary text-decoration-none small">support@imovexa.cm</a>
           </div>
         </div>
@@ -40,38 +41,38 @@
             <div class="rounded-circle bg-info-subtle text-info d-inline-flex align-items-center justify-content-center mx-auto mb-3" style="width: 54px; height: 54px; font-size: 1.5rem;">
               <i class="bi bi-geo-alt"></i>
             </div>
-            <h6 class="fw-bold">Headquarters</h6>
-            <p class="small text-muted mb-0">Douala & Yaoundé, Cameroon</p>
-            <small class="text-secondary">Open Mon - Sat: 08:00 - 18:00</small>
+            <h6 class="fw-bold">{% trans "Headquarters" %}</h6>
+            <p class="small text-muted mb-0">{% trans "Douala & Yaoundé, Cameroon" %}</p>
+            <small class="text-secondary">{% trans "Open Mon - Sat: 08:00 - 18:00" %}</small>
           </div>
         </div>
       </div>
 
       <!-- Quick Message Box -->
       <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-        <h4 class="fw-bold mb-3">Send a General Inquiry</h4>
+        <h4 class="fw-bold mb-3">{% trans "Send a General Inquiry" %}</h4>
         <form method="post">
           {% csrf_token %}
           <div class="row g-3 mb-3">
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Your Name</label>
-              <input type="text" class="form-control" placeholder="e.g. Samuel Eto" required>
+              <label class="form-label small fw-bold text-muted">{% trans "Your Name" %}</label>
+              <input type="text" class="form-control" placeholder="{% trans 'e.g. Samuel Eto' %}" required>
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Phone or Email</label>
-              <input type="text" class="form-control" placeholder="+237 6XX XX XX XX or email" required>
+              <label class="form-label small fw-bold text-muted">{% trans "Phone or Email" %}</label>
+              <input type="text" class="form-control" placeholder="{% trans '+237 6XX XX XX XX or email' %}" required>
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Subject</label>
-            <input type="text" class="form-control" placeholder="e.g. Inquiry regarding Chirak listings">
+            <label class="form-label small fw-bold text-muted">{% trans "Subject" %}</label>
+            <input type="text" class="form-control" placeholder="{% trans 'e.g. Inquiry regarding Chirak listings' %}">
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Message</label>
-            <textarea class="form-control" rows="4" placeholder="How can our administration team help you?"></textarea>
+            <label class="form-label small fw-bold text-muted">{% trans "Message" %}</label>
+            <textarea class="form-control" rows="4" placeholder="{% trans 'How can our administration team help you?' %}"></textarea>
           </div>
           <button type="submit" class="btn btn-primary fw-bold px-4">
-            <i class="bi bi-send me-1"></i> Send Message
+            <i class="bi bi-send me-1"></i> {% trans "Send Message" %}
           </button>
         </form>
       </div>

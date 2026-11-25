@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}My Assigned Inquiries - Coordinator Workspace{% endblock %}
+{% block title %}{% trans "My Assigned Inquiries" %} - {% trans "Coordinator Workspace" %}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -8,12 +9,14 @@
   <!-- Header -->
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
-      <h2 class="fw-bold mb-1"><i class="bi bi-chat-dots-fill text-primary me-2"></i>My Assigned Customer Inquiries</h2>
-      <p class="text-muted small mb-0">Respond to customer requests and manage scheduled physical visits assigned to you</p>
+      <h2 class="fw-bold mb-1"><i class="bi bi-chat-dots-fill text-primary me-2"></i>{% trans "My Assigned Customer Inquiries" %}</h2>
+      <p class="text-muted small mb-0">{% trans "Respond to customer requests and manage scheduled physical visits assigned to you" %}</p>
     </div>
-    <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill">
-      {{ stats.pending_action }} Action Pending
-    </span>
+    <div>
+      <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill">
+        {{ stats.pending_action }} {% trans "Action Pending" %}
+      </span>
+    </div>
   </div>
 
   <!-- Status Tabs -->
@@ -21,22 +24,22 @@
     <ul class="nav nav-pills flex-nowrap overflow-auto py-1">
       <li class="nav-item">
         <a class="nav-link {% if selected_status == 'all' %}active{% endif %}" href="?status=all">
-          All <span class="badge rounded-pill bg-light text-dark ms-1">{{ stats.total }}</span>
+          {% trans "All" %} <span class="badge rounded-pill bg-light text-dark ms-1">{{ stats.total }}</span>
         </a>
       </li>
       <li class="nav-item">
         <a class="nav-link {% if selected_status == 'assigned' %}active{% endif %}" href="?status=assigned">
-          Assigned
+          {% trans "Assigned" %}
         </a>
       </li>
       <li class="nav-item">
         <a class="nav-link {% if selected_status == 'in_progress' %}active{% endif %}" href="?status=in_progress">
-          In Progress
+          {% trans "In Progress" %}
         </a>
       </li>
       <li class="nav-item">
         <a class="nav-link {% if selected_status == 'resolved' %}active{% endif %}" href="?status=resolved">
-          Resolved <span class="badge rounded-pill bg-success ms-1">{{ stats.resolved }}</span>
+          {% trans "Resolved" %} <span class="badge rounded-pill bg-success ms-1">{{ stats.resolved }}</span>
         </a>
       </li>
     </ul>
@@ -49,13 +52,13 @@
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light small">
             <tr>
-              <th>Customer</th>
-              <th>Channel</th>
-              <th>Property / Vehicle</th>
-              <th>Visit Requested?</th>
-              <th>Status</th>
-              <th>Date</th>
-              <th class="text-end">Action</th>
+              <th>{% trans "Customer" %}</th>
+              <th>{% trans "Channel" %}</th>
+              <th>{% trans "Listing" %}</th>
+              <th>{% trans "Visit Requested?" %}</th>
+              <th>{% trans "Status" %}</th>
+              <th>{% trans "Date" %}</th>
+              <th class="text-end">{% trans "Action" %}</th>
             </tr>
           </thead>
           <tbody>
@@ -69,7 +72,7 @@
                   <span class="badge bg-light text-dark border">{{ inq.get_preferred_channel_display }}</span>
                 </td>
                 <td class="small">
-                  <span class="d-block text-truncate fw-semibold" style="max-width: 200px;">{{ inq.listing.title }}</span>
+                  <span class="d-block text-truncate fw-semibold" style="max-width: 200px;">{{ inq.listing.display_title }}</span>
                   <small class="text-muted"><code>{{ inq.listing.reference_code }}</code> ({{ inq.listing.location.quarter_or_neighborhood }})</small>
                 </td>
                 <td>
@@ -78,16 +81,16 @@
                       <i class="bi bi-calendar-check me-1"></i>{{ inq.appointment.requested_date }}
                     </span>
                   {% else %}
-                    <span class="text-muted small">No visit</span>
+                    <span class="text-muted small">{% trans "No visit" %}</span>
                   {% endif %}
                 </td>
                 <td>
                   {% if inq.status == 'ASSIGNED' %}
-                    <span class="badge bg-info text-dark">Assigned</span>
+                    <span class="badge bg-info text-dark">{% trans "Assigned" %}</span>
                   {% elif inq.status == 'IN_PROGRESS' %}
-                    <span class="badge bg-primary">In Progress</span>
+                    <span class="badge bg-primary">{% trans "In Progress" %}</span>
                   {% elif inq.status == 'RESOLVED' %}
-                    <span class="badge bg-success">Resolved</span>
+                    <span class="badge bg-success">{% trans "Resolved" %}</span>
                   {% else %}
                     <span class="badge bg-secondary">{{ inq.get_status_display }}</span>
                   {% endif %}
@@ -95,7 +98,7 @@
                 <td class="small text-muted">{{ inq.created_at|date:"M d, H:i" }}</td>
                 <td class="text-end">
                   <a href="{% url 'inquiries:inquiry_thread' inq.id %}" class="btn btn-sm btn-primary px-3">
-                    Open Conversation <i class="bi bi-arrow-right ms-1"></i>
+                    {% trans "Open Conversation" %} <i class="bi bi-arrow-right ms-1"></i>
                   </a>
                 </td>
               </tr>
@@ -106,7 +109,7 @@
     {% else %}
       <div class="text-center py-5 text-muted">
         <i class="bi bi-inbox fs-1 mb-2 d-block"></i>
-        <h5>No customer conversations assigned to you matching this filter</h5>
+        <h5>{% trans "No customer conversations assigned to you matching this filter" %}</h5>
       </div>
     {% endif %}
   </div>

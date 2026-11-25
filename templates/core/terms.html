@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}Terms & Privacy Policy - Imovexa{% endblock %}
+{% block title %}{% trans "Terms & Privacy Policy" %} - Imovexa{% endblock %}
 
 {% block content %}
 <div class="container py-5">
@@ -8,26 +9,26 @@
     <div class="col-lg-8">
       
       <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
-        <h2 class="fw-bold mb-4">Terms of Service & Privacy Policy</h2>
+        <h2 class="fw-bold mb-4">{% trans "Terms of Service & Privacy Policy" %}</h2>
 
-        <h5 class="fw-bold text-primary">1. Overview</h5>
+        <h5 class="fw-bold text-primary">{% trans "1. Overview" %}</h5>
         <p class="text-secondary small lh-lg">
-          Imovexa provides a centralized marketplace connecting property and vehicle coordinators with prospective buyers and tenants. Imovexa verifies coordinator identities through our Head of Department (HOD) approval process.
+          {% trans "Imovexa provides a centralized marketplace connecting property and vehicle coordinators with prospective buyers and tenants. Imovexa verifies coordinator identities through our Head of Department (HOD) approval process." %}
         </p>
 
-        <h5 class="fw-bold text-primary mt-4">2. Accurate Listings & Verification</h5>
+        <h5 class="fw-bold text-primary mt-4">{% trans "2. Accurate Listings & Verification" %}</h5>
         <p class="text-secondary small lh-lg">
-          Coordinators are required to publish truthful descriptions, genuine photographs, transparent pricing, and accurate geographical locations. Properties or vehicles that are rented or sold must be promptly marked as such.
+          {% trans "Coordinators are required to publish truthful descriptions, genuine photographs, transparent pricing, and accurate geographical locations. Properties or vehicles that are rented or sold must be promptly marked as such." %}
         </p>
 
-        <h5 class="fw-bold text-primary mt-4">3. Customer Privacy & Address Security</h5>
+        <h5 class="fw-bold text-primary mt-4">{% trans "3. Customer Privacy & Address Security" %}</h5>
         <p class="text-secondary small lh-lg">
-          To protect property security and customer privacy, exact residential door addresses may remain hidden on public listings and are disclosed only upon official visit confirmation by an authorized coordinator or staff member.
+          {% trans "To protect property security and customer privacy, exact residential door addresses may remain hidden on public listings and are disclosed only upon official visit confirmation by an authorized coordinator or staff member." %}
         </p>
 
-        <h5 class="fw-bold text-primary mt-4">4. Coordinator Governance</h5>
+        <h5 class="fw-bold text-primary mt-4">{% trans "4. Coordinator Governance" %}</h5>
         <p class="text-secondary small lh-lg">
-          The Head of Department reserves the right to review, suspend, or deactivate coordinator accounts and delist any items that violate standards or legal requirements.
+          {% trans "The Head of Department reserves the right to review, suspend, or deactivate coordinator accounts and delist any items that violate standards or legal requirements." %}
         </p>
       </div>
 

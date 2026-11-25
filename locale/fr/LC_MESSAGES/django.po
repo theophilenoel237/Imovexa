@@ -1,0 +1,2005 @@
+# French translations for Imovexa platform.
+# Copyright (C) 2026 Imovexa
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Imovexa 1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-19 22:00+0100\n"
+"PO-Revision-Date: 2026-10-19 22:00+0100\n"
+"Last-Translator: Imovexa Team\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+# Language Names
+msgid "English"
+msgstr "Anglais"
+
+msgid "French"
+msgstr "Français"
+
+msgid "Language"
+msgstr "Langue"
+
+# Navigation & Header
+msgid "Home"
+msgstr "Accueil"
+
+msgid "For Rent"
+msgstr "À Louer"
+
+msgid "For Sale"
+msgstr "À Vendre"
+
+msgid "Vehicles"
+msgstr "Véhicules"
+
+msgid "About Us"
+msgstr "À Propos"
+
+msgid "Sign In"
+msgstr "Se Connecter"
+
+msgid "Sign Out"
+msgstr "Se Déconnecter"
+
+msgid "Become a Coordinator"
+msgstr "Devenir Coordinateur"
+
+msgid "Apply as Coordinator"
+msgstr "Postuler comme Coordinateur"
+
+msgid "HOD Command Center"
+msgstr "Centre de Contrôle HOD"
+
+msgid "Executive Dashboard"
+msgstr "Tableau de Bord Exécutif"
+
+msgid "Coordinator Approvals"
+msgstr "Approbations des Coordinateurs"
+
+msgid "Central Inquiries Inbox"
+msgstr "Boîte de Réception Centrale"
+
+msgid "All Listings (Moderate)"
+msgstr "Toutes les Annonces (Modérer)"
+
+msgid "Category Manager"
+msgstr "Gestionnaire des Catégories"
+
+msgid "Audit Activity Logs"
+msgstr "Journaux d'Audit"
+
+msgid "View As Ordinary Visitor"
+msgstr "Voir en tant que Visiteur"
+
+msgid "Administration"
+msgstr "Administration"
+
+msgid "Add Listing"
+msgstr "Ajouter une Annonce"
+
+msgid "Dashboard"
+msgstr "Tableau de Bord"
+
+msgid "My Listings"
+msgstr "Mes Annonces"
+
+msgid "My Profile"
+msgstr "Mon Profil"
+
+msgid "Role"
+msgstr "Rôle"
+
+msgid "Status"
+msgstr "Statut"
+
+# Home Page / Hero & Search
+msgid "Location-Based Marketplace"
+msgstr "Marché Immobilier & Automobile Géolocalisé"
+
+msgid "Find Houses, Land & Vehicles Near You"
+msgstr "Trouvez Maisons, Terrains & Véhicules Près de Chez Vous"
+
+msgid "Stop walking from street to street looking for properties. Search by specific neighborhood, check photos and exact coordinates, and schedule a visit in seconds."
+msgstr "Ne marchez plus de rue en rue pour chercher un logement ou une voiture. Recherchez par quartier précis, vérifiez les photos et coordonnées exactes, et planifiez une visite en quelques secondes."
+
+msgid "Neighborhood / City"
+msgstr "Quartier / Ville"
+
+msgid "e.g. Chirak, Douala"
+msgstr "ex. Chirak, Douala"
+
+msgid "Category"
+msgstr "Catégorie"
+
+msgid "All Categories"
+msgstr "Toutes les Catégories"
+
+msgid "Type"
+msgstr "Type"
+
+msgid "Rent or Sale"
+msgstr "Location ou Vente"
+
+msgid "Search Listings"
+msgstr "Rechercher des Annonces"
+
+msgid "Popular Quarters:"
+msgstr "Quartiers Populaires :"
+
+msgid "Explore By Classification"
+msgstr "Explorer par Catégorie"
+
+msgid "Discover properties and vehicles grouped by professional categories"
+msgstr "Découvrez des biens immobiliers et des véhicules classés par catégorie professionnelle"
+
+msgid "Featured Verified Listings"
+msgstr "Annonces Vérifiées à la Une"
+
+msgid "Handpicked premium properties and inspected vehicles across prime locations"
+msgstr "Sélection de propriétés de standing et de véhicules inspectés dans des quartiers prisés"
+
+msgid "Recent Additions In Your Area"
+msgstr "Derniers Ajouts Récents"
+
+msgid "Freshly added verified houses, offices, and cars from our registered coordinators"
+msgstr "Maisons, bureaux et véhicules récemment répertoriés par nos coordinateurs agréés"
+
+msgid "Browse All Listings"
+msgstr "Parcourir Toutes les Annonces"
+
+msgid "View Details"
+msgstr "Voir les Détails"
+
+msgid "Verified"
+msgstr "Vérifié"
+
+msgid "Titled"
+msgstr "Titré"
+
+msgid "Why Imovexa?"
+msgstr "Pourquoi Choisir Imovexa ?"
+
+msgid "Location-First Precision"
+msgstr "Précision par Emplacement"
+
+msgid "Verified Coordinators"
+msgstr "Coordinateurs Agréés"
+
+msgid "Direct Inquiry & Booking"
+msgstr "Contact & Rendez-vous Directs"
+
+# Search Page
+msgid "Search & Filter Marketplace"
+msgstr "Recherche et Filtres du Marché"
+
+msgid "Filter by Location, Category, and Price Range"
+msgstr "Filtrez par Emplacement, Catégorie et Fourchette de Prix"
+
+msgid "Filters"
+msgstr "Filtres"
+
+msgid "Clear Filters"
+msgstr "Effacer les Filtres"
+
+msgid "Reset"
+msgstr "Réinitialiser"
+
+msgid "Keyword Search"
+msgstr "Mots-Clés"
+
+msgid "Price Range (FCFA)"
+msgstr "Fourchette de Prix (FCFA)"
+
+msgid "Min Price"
+msgstr "Prix Min"
+
+msgid "Max Price"
+msgstr "Prix Max"
+
+msgid "Sort By"
+msgstr "Trier Par"
+
+msgid "Newest First"
+msgstr "Plus Récent d'Abord"
+
+msgid "Price: Low to High"
+msgstr "Prix : Croissant"
+
+msgid "Price: High to Low"
+msgstr "Prix : Décroissant"
+
+msgid "No listings found matching your search criteria."
+msgstr "Aucune annonce ne correspond à vos critères de recherche."
+
+msgid "Try widening your search filters or check nearby quarters."
+msgstr "Essayez d'élargir vos filtres de recherche ou vérifiez les quartiers voisins."
+
+# Listing Detail Page
+msgid "Reference Code"
+msgstr "Code Référence"
+
+msgid "Location Details"
+msgstr "Détails de l'Emplacement"
+
+msgid "Quarter / Neighborhood"
+msgstr "Quartier"
+
+msgid "City"
+msgstr "Ville"
+
+msgid "Country"
+msgstr "Pays"
+
+msgid "Nearby Landmark"
+msgstr "Point de Repère Proche"
+
+msgid "Specifications"
+msgstr "Caractéristiques"
+
+msgid "Bedrooms"
+msgstr "Chambres"
+
+msgid "Bathrooms"
+msgstr "Salles de Bain"
+
+msgid "Surface Area"
+msgstr "Superficie"
+
+msgid "Furnished"
+msgstr "Meublé"
+
+msgid "Yes"
+msgstr "Oui"
+
+msgid "No"
+msgstr "Non"
+
+msgid "Vehicle Details"
+msgstr "Détails du Véhicule"
+
+msgid "Make"
+msgstr "Marque"
+
+msgid "Model"
+msgstr "Modèle"
+
+msgid "Year"
+msgstr "Année"
+
+msgid "Mileage"
+msgstr "Kilométrage"
+
+msgid "Transmission"
+msgstr "Boîte de Vitesse"
+
+msgid "Fuel Type"
+msgstr "Carburant"
+
+msgid "Schedule a Visit"
+msgstr "Planifier une Visite"
+
+msgid "Send Inquiry"
+msgstr "Envoyer un Message"
+
+msgid "Contact Coordinator"
+msgstr "Contacter le Coordinateur"
+
+msgid "Coordinator Information"
+msgstr "Informations sur le Coordinateur"
+
+msgid "Approved Platform Coordinator"
+msgstr "Coordinateur Agréé Imovexa"
+
+msgid "WhatsApp Inquiry"
+msgstr "Demande via WhatsApp"
+
+msgid "Direct Phone Call"
+msgstr "Appel Téléphonique Direct"
+
+msgid "Description"
+msgstr "Description"
+
+msgid "Photos"
+msgstr "Photos"
+
+msgid "Available"
+msgstr "Disponible"
+
+msgid "Reserved"
+msgstr "Réservé"
+
+msgid "Rented"
+msgstr "Loué"
+
+msgid "Sold"
+msgstr "Vendu"
+
+msgid "Unavailable"
+msgstr "Indisponible"
+
+msgid "Draft"
+msgstr "Brouillon"
+
+# Categories
+msgid "Residential Properties"
+msgstr "Propriétés Résidentielles"
+
+msgid "Land & Plots"
+msgstr "Terrains & Parcelles"
+
+msgid "Commercial Properties"
+msgstr "Propriétés Commerciales"
+
+msgid "House"
+msgstr "Maison"
+
+msgid "Apartment"
+msgstr "Appartement"
+
+msgid "Studio"
+msgstr "Studio"
+
+msgid "Room"
+msgstr "Chambre"
+
+msgid "Villa"
+msgstr "Villa"
+
+msgid "Residential Plot"
+msgstr "Terrain Résidentiel"
+
+msgid "Commercial Land"
+msgstr "Terrain Commercial"
+
+msgid "Agricultural Land"
+msgstr "Terrain Agricole"
+
+msgid "Car / Sedan"
+msgstr "Voiture / Berline"
+
+msgid "SUV / 4x4"
+msgstr "SUV / 4x4"
+
+msgid "Van / Minibus"
+msgstr "Van / Minibus"
+
+msgid "Motorcycle"
+msgstr "Moto"
+
+msgid "Shop / Boutique"
+msgstr "Boutique / Magasin"
+
+msgid "Office Space"
+msgstr "Espace Bureau"
+
+msgid "Warehouse"
+msgstr "Entrepôt"
+
+# Footer
+msgid "Browse Categories"
+msgstr "Parcourir les Catégories"
+
+msgid "Houses for Rent"
+msgstr "Maisons à Louer"
+
+msgid "Houses for Sale"
+msgstr "Maisons à Vendre"
+
+msgid "Plots & Land"
+msgstr "Terrains & Parcelles"
+
+msgid "Cars & Vehicles"
+msgstr "Voitures & Véhicules"
+
+msgid "Commercial Spaces"
+msgstr "Espaces Commerciaux"
+
+msgid "Popular Neighborhoods"
+msgstr "Quartiers Populaires"
+
+msgid "Organization & Help"
+msgstr "Organisation & Aide"
+
+msgid "About Imovexa"
+msgstr "À Propos d'Imovexa"
+
+msgid "Frequently Asked Questions"
+msgstr "Foire Aux Questions"
+
+msgid "Contact Customer Support"
+msgstr "Contacter le Support Client"
+
+msgid "Terms & Privacy Policy"
+msgstr "Conditions & Confidentialité"
+
+msgid "Become an Approved Coordinator"
+msgstr "Devenir Coordinateur Agréé"
+
+msgid "The next-generation location-based property and vehicle marketplace. Find houses, apartments, land, and cars directly in your target neighborhood without traveling door to door."
+msgstr "La plateforme de nouvelle génération pour l'immobilier et l'automobile géolocalisés. Trouvez maisons, appartements, terrains et voitures directement dans votre quartier sans vous déplacer de porte en porte."
+
+msgid "All rights reserved."
+msgstr "Tous droits réservés."
+
+msgid "Powered by Imovexa Central Administration System"
+msgstr "Propulsé par le Système Central d'Administration Imovexa"
+
+# Auth & User Account
+msgid "Sign In to Imovexa"
+msgstr "Connexion à Imovexa"
+
+msgid "Email address"
+msgstr "Adresse email"
+
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Remember me"
+msgstr "Se souvenir de moi"
+
+msgid "Don't have an account?"
+msgstr "Vous n'avez pas encore de compte ?"
+
+msgid "Register as Coordinator"
+msgstr "S'inscrire comme Coordinateur"
+
+msgid "Full Name"
+msgstr "Nom Complet"
+
+msgid "Phone Number"
+msgstr "Numéro de Téléphone"
+
+msgid "WhatsApp Number"
+msgstr "Numéro WhatsApp"
+
+msgid "Agency / Business Name"
+msgstr "Nom de l'Agence / Entreprise"
+
+msgid "Professional Bio"
+msgstr "Biographie Professionnelle"
+
+msgid "e.g. 150"
+msgstr "ex. 150"
+
+msgid "e.g. 2021"
+msgstr "ex. 2021"
+
+msgid "e.g. 4.051056"
+msgstr "ex. 4.051056"
+
+msgid "e.g. 45000"
+msgstr "ex. 45000"
+
+msgid "e.g. 500"
+msgstr "ex. 500"
+
+msgid "e.g. 85000"
+msgstr "ex. 85000"
+
+msgid "e.g. 9.767868"
+msgstr "ex. 9.767868"
+
+msgid "e.g. Cameroon"
+msgstr "ex. Cameroun"
+
+msgid "e.g. Chirak, Bonapriso, Akwa, Bastos"
+msgstr "ex. Chirak, Bonapriso, Akwa, Bastos"
+
+msgid "e.g. Douala, Yaoundé"
+msgstr "ex. Douala, Yaoundé"
+
+msgid "e.g. Fitted American Kitchen"
+msgstr "ex. Cuisine américaine équipée"
+
+msgid "e.g. Inquiry regarding Chirak listings"
+msgstr "ex. Demande concernant les annonces de Chirak"
+
+msgid "e.g. John Doe"
+msgstr "ex. Jean Dupont"
+
+msgid "e.g. Littoral, Centre"
+msgstr "ex. Littoral, Centre"
+
+msgid "e.g. Marie Dupont"
+msgstr "ex. Marie Dupont"
+
+msgid "e.g. Metallic Grey"
+msgstr "ex. Gris métallisé"
+
+msgid "e.g. Modern 3-Bedroom Villa with Garden"
+msgstr "ex. Villa moderne 3 chambres avec jardin"
+
+msgid "e.g. Next to Total station, 50m from market junction"
+msgstr "ex. À côté de la station Total, à 50m du carrefour du marché"
+
+msgid "e.g. RAV4, Land Cruiser, Elantra"
+msgstr "ex. RAV4, Land Cruiser, Elantra"
+
+msgid "e.g. Residential, Commercial, Mixed"
+msgstr "ex. Résidentiel, Commercial, Mixte"
+
+msgid "e.g. Samuel Eto"
+msgstr "ex. Samuel Eto"
+
+msgid "e.g. Toyota, Mercedes, Hyundai"
+msgstr "ex. Toyota, Mercedes, Hyundai"
+
+msgid "e.g. bi-house-door, bi-car-front"
+msgstr "ex. bi-house-door, bi-car-front"
+
+msgid "name@example.com (optional)"
+msgstr "nom@exemple.com (optionnel)"
+
+msgid "+237 6XX XX XX XX or email"
+msgstr "+237 6XX XX XX XX ou email"
+
+msgid "How can our administration team help you?"
+msgstr "Comment notre équipe administrative peut-elle vous aider ?"
+
+msgid "Good afternoon. I am interested in this listing. Is it still available? I would like to arrange a visit..."
+msgstr "Bonjour. Je suis intéressé(e) par cette annonce. Est-elle toujours disponible ? Je souhaiterais organiser une visite..."
+
+msgid "Type your message or internal note here..."
+msgstr "Saisissez votre message ou note interne ici..."
+
+msgid "Notes about the visit, meeting point, or outcome..."
+msgstr "Notes concernant la visite, point de rendez-vous ou conclusion..."
+
+msgid "Search by title, reference code..."
+msgstr "Rechercher par titre, code de référence..."
+
+msgid "Search customer, phone, ref..."
+msgstr "Rechercher client, téléphone, réf..."
+
+msgid "Title, brand, ref code..."
+msgstr "Titre, marque, code de réf..."
+
+msgid "Street name or door number (optional)"
+msgstr "Nom de rue ou numéro de porte (optionnel)"
+
+msgid "Reason or note (optional for approval, recommended for rejection/suspension)"
+msgstr "Motif ou remarque (optionnel pour approbation, recommandé pour rejet/suspension)"
+
+msgid "My Account Profile"
+msgstr "Mon Profil de Compte"
+
+msgid "My Assigned Customer Inquiries"
+msgstr "Mes Demandes Clients Assignées"
+
+msgid "My Assigned Inquiries"
+msgstr "Mes Demandes Assignées"
+
+msgid "Nearby Landmark / Directions"
+msgstr "Repère / Indications Proches"
+
+msgid "Negotiable"
+msgstr "Négociable"
+
+msgid "Neighborhood-First"
+msgstr "Priorité aux Quartiers"
+
+msgid "New"
+msgstr "Nouveau"
+
+msgid "New / Unassigned"
+msgstr "Nouveau / Non Assigné"
+
+msgid "Next"
+msgstr "Suivant"
+
+msgid "Next Steps:"
+msgstr "Prochaines Étapes :"
+
+msgid "No audit activity logs recorded matching criteria"
+msgstr "Aucun journal d'activité d'audit ne correspond aux critères"
+
+msgid "No audit events recorded yet."
+msgstr "Aucun événement d'audit enregistré pour le moment."
+
+msgid "No coordinators found matching status"
+msgstr "Aucun coordinateur trouvé pour ce statut"
+
+msgid "No customer conversations assigned to you matching this filter"
+msgstr "Aucune conversation client ne vous est assignée correspondant à ce filtre"
+
+msgid "No customer inquiries found matching filter"
+msgstr "Aucune demande client trouvée pour ce filtre"
+
+msgid "No listings found matching the specified filters"
+msgstr "Aucune annonce trouvée correspondant aux filtres spécifiés"
+
+msgid "No subcategories defined yet."
+msgstr "Aucune sous-catégorie définie pour le moment."
+
+msgid "No visit"
+msgstr "Aucune visite"
+
+msgid "Open Conversation"
+msgstr "Ouvrir la Conversation"
+
+msgid "Open Mon - Sat: 08:00 - 18:00"
+msgstr "Ouvert Lun - Sam : 08:00 - 18:00"
+
+msgid "Open in WhatsApp"
+msgstr "Ouvrir dans WhatsApp"
+
+msgid "Optional"
+msgstr "Optionnel"
+
+msgid "Organize property classifications, vehicles, land, and commercial units"
+msgstr "Organiser les classifications de biens, véhicules, terrains et locaux commerciaux"
+
+msgid "Organized Visits"
+msgstr "Visites Organisées"
+
+msgid "Other"
+msgstr "Autre"
+
+msgid "Our Vision & Mission"
+msgstr "Notre Vision & Mission"
+
+msgid "Parking / Garage Space"
+msgstr "Parking / Espace Garage"
+
+msgid "Passwords do not match."
+msgstr "Les mots de passe ne correspondent pas."
+
+msgid "Pending Approval"
+msgstr "En Attente d'Approbation"
+
+msgid "Pending Coordinators"
+msgstr "Coordinateurs en Attente"
+
+msgid "Pending HOD Review"
+msgstr "En Attente d'Examen HOD"
+
+msgid "Per Day"
+msgstr "Par Jour"
+
+msgid "Per Month"
+msgstr "Par Mois"
+
+msgid "Per Year"
+msgstr "Par An"
+
+msgid "Period"
+msgstr "Période"
+
+msgid "Personal & Agency Details"
+msgstr "Informations Personnelles & Agence"
+
+msgid "Petrol / Essence"
+msgstr "Essence"
+
+msgid "Phone"
+msgstr "Téléphone"
+
+msgid "Phone Call"
+msgstr "Appel Téléphonique"
+
+msgid "Phone or Email"
+msgstr "Téléphone ou Email"
+
+msgid "Photographs"
+msgstr "Photographies"
+
+msgid "Platform Listings Oversight"
+msgstr "Surveillance des Annonces de la Plateforme"
+
+msgid "Platform-wide governance, coordinator approvals, listings oversight, and customer inquiries"
+msgstr "Gouvernance globale, approbations de coordinateurs, contrôle des annonces et demandes clients"
+
+msgid "Please choose a preferred time slot."
+msgstr "Veuillez choisir un créneau horaire souhaité."
+
+msgid "Please specify your preferred visit date."
+msgstr "Veuillez préciser votre date de visite souhaitée."
+
+msgid "Post"
+msgstr "Publier"
+
+msgid "Precise Location & Neighborhood"
+msgstr "Localisation Précise & Quartier"
+
+msgid "Preferred Channel"
+msgstr "Canal Préféré"
+
+msgid "Preferred Contact Channel"
+msgstr "Canal de Contact Préféré"
+
+msgid "Preferred Time Window"
+msgstr "Créneau Horaire Préféré"
+
+msgid "Preferred Visit Date"
+msgstr "Date de Visite Préférée"
+
+msgid "Previous"
+msgstr "Précédent"
+
+msgid "Price"
+msgstr "Prix"
+
+msgid "Price is negotiable"
+msgstr "Prix négociable"
+
+msgid "Profile Avatar"
+msgstr "Photo de Profil"
+
+msgid "Property Specifications"
+msgstr "Spécifications du Bien"
+
+msgid "Proposed Visit Date"
+msgstr "Date de Visite Proposée"
+
+msgid "Public / System"
+msgstr "Public / Système"
+
+msgid "Publish verified property & vehicle listings and connect with clients in your target city."
+msgstr "Publiez des annonces vérifiées de biens & véhicules et échangez avec des clients dans votre ville."
+
+msgid "Reactivate Account"
+msgstr "Réactiver le Compte"
+
+msgid "Reason / Administrative Note"
+msgstr "Motif / Note Administrative"
+
+msgid "Received"
+msgstr "Reçu"
+
+msgid "Record Follow-up Reply or Internal Note"
+msgstr "Enregistrer une Réponse de Suivi ou Note Interne"
+
+msgid "Reference / Customer"
+msgstr "Référence / Client"
+
+msgid "Regarding"
+msgstr "Concernant"
+
+msgid "Region / State"
+msgstr "Région / État"
+
+msgid "Registered"
+msgstr "Inscrit"
+
+msgid "Registration Submitted!"
+msgstr "Inscription Transmise !"
+
+msgid "Reject Application"
+msgstr "Rejeter la Candidature"
+
+msgid "Rejected"
+msgstr "Rejeté"
+
+msgid "Rented / Sold"
+msgstr "Loué / Vendu"
+
+msgid "Repeat your password"
+msgstr "Confirmez votre mot de passe"
+
+msgid "Requested Date"
+msgstr "Date Demandée"
+
+msgid "Rescheduled"
+msgstr "Reporté"
+
+msgid "Residential Property"
+msgstr "Bien Résidentiel"
+
+msgid "Resolved"
+msgstr "Résolu"
+
+msgid "Respond to customer requests and manage scheduled physical visits assigned to you"
+msgstr "Répondez aux demandes des clients et gérez les visites physiques programmées qui vous sont assignées"
+
+msgid "Return to Marketplace"
+msgstr "Retour au Marché"
+
+msgid "Review"
+msgstr "Examiner"
+
+msgid "Review & Decide"
+msgstr "Examiner & Décider"
+
+msgid "Review All Applications"
+msgstr "Examiner Toutes les Candidatures"
+
+msgid "Review Coordinator"
+msgstr "Examiner le Coordinateur"
+
+msgid "Review Coordinator Application"
+msgstr "Examiner la Candidature du Coordinateur"
+
+msgid "Save Appointment Status"
+msgstr "Enregistrer le Statut du Rendez-vous"
+
+msgid "Save Changes"
+msgstr "Enregistrer les Modifications"
+
+msgid "Save Listing"
+msgstr "Enregistrer l'Annonce"
+
+msgid "Save Profile Details"
+msgstr "Enregistrer les Détails du Profil"
+
+msgid "Search Properties & Vehicles - Imovexa"
+msgstr "Rechercher Biens & Véhicules - Imovexa"
+
+msgid "Security and administrative activity trail for compliance and moderation"
+msgstr "Historique d'activité sécuritaire et administratif pour conformité et modération"
+
+msgid "Select Action"
+msgstr "Sélectionner l'Action"
+
+msgid "Select multiple image files (JPG, PNG, WebP)"
+msgstr "Sélectionnez plusieurs fichiers images (JPG, PNG, WebP)"
+
+msgid "Selected by HOD"
+msgstr "Sélectionné par le HOD"
+
+msgid "Send Message"
+msgstr "Envoyer le Message"
+
+msgid "Send a General Inquiry"
+msgstr "Envoyer une Demande Générale"
+
+msgid "Sign In Page"
+msgstr "Page de Connexion"
+
+msgid "Sign In to Workspace"
+msgstr "Se Connecter à l'Espace de Travail"
+
+msgid "Similar Listings in"
+msgstr "Annonces Similaires à"
+
+msgid "Simple, Transparent & Safe"
+msgstr "Simple, Transparent & Sûr"
+
+msgid "Street Address"
+msgstr "Adresse de Rue"
+
+msgid "Strict Roles & Privacy Safeguards"
+msgstr "Rôles Stricts & Protection de la Vie Privée"
+
+msgid "Subcategories:"
+msgstr "Sous-catégories :"
+
+msgid "Subcategory"
+msgstr "Sous-catégorie"
+
+msgid "Subcategory Name"
+msgstr "Nom de la Sous-catégorie"
+
+msgid "Subject"
+msgstr "Objet"
+
+msgid "Submit Coordinator Application"
+msgstr "Soumettre la Candidature de Coordinateur"
+
+msgid "Submit a direct visit appointment. Central administration assigns your request to an authorized staff coordinator for prompt guidance."
+msgstr "Demandez un rendez-vous direct pour une visite. L'administration centrale transmet votre demande à un coordinateur agréé pour un accompagnement rapide."
+
+msgid "Surface Area (m²)"
+msgstr "Superficie (m²)"
+
+msgid "Suspend Account"
+msgstr "Suspendre le Compte"
+
+msgid "Suspended"
+msgstr "Suspendu"
+
+msgid "Suspension / Rejection Note:"
+msgstr "Note de Suspension / Rejet :"
+
+msgid "System Audit Activity Logs"
+msgstr "Journaux d'Activité d'Audit Système"
+
+msgid "Target Listing"
+msgstr "Annonce Ciblée"
+
+msgid "Terms of Service & Privacy Policy"
+msgstr "Conditions Générales & Politique de Confidentialité"
+
+msgid "Thank you for registering as a coordinator on"
+msgstr "Merci de vous être inscrit comme coordinateur sur"
+
+msgid "The HOD reviews your coordinator application and credentials."
+msgstr "Le HOD examine votre candidature de coordinateur et vos références."
+
+msgid "The Head of Department reserves the right to review, suspend, or deactivate coordinator accounts and delist any items that violate standards or legal requirements."
+msgstr "Le Chef de Département se réserve le droit d'examiner, suspendre ou désactiver les comptes de coordinateurs et de retirer tout élément non conforme aux normes ou aux lois."
+
+msgid "The Imovexa Model: Centralized Governance & Independent Coordinators"
+msgstr "Le Modèle Imovexa : Gouvernance Centralisée & Coordinateurs Indépendants"
+
+msgid "The property or vehicle is ready for rent or purchase."
+msgstr "Le bien ou véhicule est prêt pour la location ou l'achat."
+
+msgid "The transaction is completed and the listing is excluded from available search results so customers don't waste time."
+msgstr "La transaction est conclue et l'annonce est retirée des résultats de recherche disponibles pour faire gagner du temps aux clients."
+
+msgid "This account is inactive. Please contact the administrator."
+msgstr "Ce compte est inactif. Veuillez contacter l'administrateur."
+
+msgid "This action cannot be undone. All associated photos and inquiries will be permanently removed."
+msgstr "Cette action est irréversible. Toutes les photos et demandes associées seront définitivement supprimées."
+
+msgid "This coordinator has not published any listings yet."
+msgstr "Ce coordinateur n'a pas encore publié d'annonces."
+
+msgid "Time Window"
+msgstr "Créneau Horaire"
+
+msgid "Timestamp"
+msgstr "Horodatage"
+
+msgid "Title / Ref"
+msgstr "Titre / Réf"
+
+msgid "To protect property security and customer privacy, exact residential door addresses may remain hidden on public listings and are disclosed only upon official visit confirmation by an authorized coordinator or staff member."
+msgstr "Afin de préserver la sécurité des biens et la vie privée des clients, l'adresse exacte peut demeurer masquée sur les annonces publiques et n'est communiquée que lors de la confirmation officielle de la visite par un coordinateur agréé."
+
+msgid "Toggle Featured on Homepage"
+msgstr "Basculer en Vedette sur la Page d'Accueil"
+
+msgid "Total Inquiries"
+msgstr "Total des Demandes"
+
+msgid "Total Listings"
+msgstr "Total des Annonces"
+
+msgid "Total Listings Across System"
+msgstr "Total des Annonces sur le Système"
+
+msgid "Total Purchase Price"
+msgstr "Prix Total d'Achat"
+
+msgid "Total Views"
+msgstr "Vues Totales"
+
+msgid "Transaction Type"
+msgstr "Type de Transaction"
+
+msgid "Unassigned"
+msgstr "Non Assigné"
+
+msgid "Unassigned Customer Inquiries"
+msgstr "Demandes Clients Non Assignées"
+
+msgid "Unassigned Inquiries"
+msgstr "Demandes Non Assignées"
+
+msgid "Unassigned Only"
+msgstr "Non Assignées Uniquement"
+
+msgid "Update"
+msgstr "Mettre à Jour"
+
+msgid "Update Password"
+msgstr "Mettre à Jour le Mot de Passe"
+
+msgid "Update Status"
+msgstr "Mettre à Jour le Statut"
+
+msgid "Upload Photographs"
+msgstr "Téléverser des Photographies"
+
+msgid "Upload clear photos of the property, interior, exterior, or vehicle"
+msgstr "Téléversez des photos nettes du bien, intérieur, extérieur ou du véhicule"
+
+msgid "Vehicle Specifications"
+msgstr "Spécifications du Véhicule"
+
+msgid "View & Delegate"
+msgstr "Consulter & Déléguer"
+
+msgid "View Central Inbox"
+msgstr "Voir la Boîte Centrale"
+
+msgid "View Full Audit Trail"
+msgstr "Voir Tout le Journal d'Audit"
+
+msgid "Visit Confirmed"
+msgstr "Visite Confirmée"
+
+msgid "Visit Notes"
+msgstr "Notes de Visite"
+
+msgid "Visit Req."
+msgstr "Demande Visite"
+
+msgid "Visit Request"
+msgstr "Demande de Visite"
+
+msgid "Visit Requested"
+msgstr "Visite Demandée"
+
+msgid "Visit Requested?"
+msgstr "Visite Demandée ?"
+
+msgid "Water Borehole"
+msgstr "Forage d'Eau"
+
+msgid "We are here to assist with property visits, vehicle inquiries, and coordinator onboarding"
+msgstr "Nous sommes à votre disposition pour les visites de biens, les questions sur les véhicules et l'intégration des coordinateurs"
+
+msgid "Weekend Saturday Morning"
+msgstr "Week-end Samedi Matin"
+
+msgid "Welcome back"
+msgstr "Bon retour"
+
+msgid "What do the different listing statuses mean?"
+msgstr "Que signifient les différents statuts des annonces ?"
+
+msgid "WhatsApp Direct"
+msgstr "WhatsApp Direct"
+
+msgid "Yes, Delete Permanently"
+msgstr "Oui, Supprimer Définitivement"
+
+msgid "You haven't added any listings yet."
+msgstr "Vous n'avez pas encore ajouté d'annonces."
+
+msgid "You will then be able to publish houses, land, vehicles, and respond to inquiries."
+msgstr "Vous pourrez ensuite publier des maisons, terrains, véhicules et répondre aux demandes."
+
+msgid "Your Message"
+msgstr "Votre Message"
+
+msgid "Your Name"
+msgstr "Votre Nom"
+
+msgid "Your application has been logged into the central system and is awaiting approval by the Head of Department (HOD)."
+msgstr "Votre candidature a été enregistrée dans le système central et attend la validation du Chef de Département (HOD)."
+
+msgid "Your coordinator account has been suspended. Please contact the Head of Department."
+msgstr "Votre compte de coordinateur a été suspendu. Veuillez contacter le Chef de Département."
+
+msgid "Your coordinator account is currently inactive, suspended, or has been declined by the Head of Department."
+msgstr "Votre compte de coordinateur est actuellement inactif, suspendu ou a été refusé par le Chef de Département."
+
+msgid "Your coordinator application was rejected. Please contact support."
+msgstr "Votre candidature de coordinateur a été rejetée. Veuillez contacter le support."
+
+msgid "Zoning / Usage Type"
+msgstr "Type de Zonage / Usage"
+
+msgid "active"
+msgstr "actif(s)"
+
+msgid "ago"
+msgstr "de cela"
+
+msgid "listings"
+msgstr "annonces"
+
+msgid "of"
+msgstr "sur"
+
+msgid "subcategories"
+msgstr "sous-catégories"
+
+msgid "total"
+msgstr "total"
+
+msgid "total listings"
+msgstr "annonces au total"
+
+msgid "No! Public visitors can freely search listings by neighborhood (like Chirak or Bonapriso), view all photographs, examine prices and specs, and submit visit requests without needing an account."
+msgstr "Non ! Les visiteurs du public peuvent librement rechercher des annonces par quartier (comme Chirak ou Bonapriso), consulter toutes les photos, examiner les prix et spécifications, et soumettre des demandes de visite sans avoir besoin de créer un compte."
+
+msgid "No. Our system enforces strict server-side authorization. Coordinators can only view and edit their own listings and the customer conversations assigned specifically to them. Only the Head of Department has overarching administrative visibility."
+msgstr "Non. Notre système applique une autorisation stricte côté serveur. Les coordinateurs ne peuvent voir et modifier que leurs propres annonces et les conversations clients qui leur sont spécifiquement assignées. Seul le Chef de Département dispose d'une visibilité administrative globale."
+
+msgid "Our database focuses on specific quarters, landmarks, and coordinates so you only see what's actually in your target area."
+msgstr "Notre base de données met l'accent sur les quartiers précis, repères et coordonnées afin que vous ne voyiez que ce qui se trouve réellement dans votre zone ciblée."
+
+msgid "Our platform enforces strict server-side authorization. Coordinators manage their own listings independently without interference, while our Head of Department oversees quality standards, delegates customer conversations, and ensures client satisfaction across Cameroon."
+msgstr "Notre plateforme applique une autorisation stricte côté serveur. Les coordinateurs gèrent leurs annonces de manière indépendante sans interférence, tandis que notre Chef de Département supervise les normes de qualité, délègue les échanges clients et veille à la satisfaction des utilisateurs à travers le Cameroun."
+
+msgid "Imagine you are searching for a 3-bedroom house for rent in <strong>Chirak</strong> (Douala). In the past, you would have to travel across town, walk down streets, contact multiple informal middlemen, and waste valuable days."
+msgstr "Imaginez que vous cherchiez une maison de 3 chambres à louer à <strong>Chirak</strong> (Douala). Par le passé, vous deviez parcourir la ville, arpenter les rues, contacter de multiples intermédiaires informels et perdre de précieuses journées."
+
+msgid "With <strong>Imovexa</strong>, you simply open the website on your phone, choose <strong>Chirak</strong> as your target quarter, filter for houses between 50 000 and 100 000 FCFA, and view verified photographs, price specifications, water/electricity details, and exact map directions."
+msgstr "Avec <strong>Imovexa</strong>, il vous suffit d'ouvrir le site sur votre téléphone, de choisir <strong>Chirak</strong> comme quartier cible, de filtrer les maisons entre 50 000 et 100 000 FCFA, et de consulter les photos vérifiées, les détails de prix, d'eau/électricité et les indications routières précises."
+
+msgid "When viewing any listing, check the <strong>\"Schedule an In-Person Visit\"</strong> box, pick your preferred date and time slot (Morning, Afternoon, etc.), and send the request. The inquiry enters our Head of Department (HOD) central inbox and is assigned to a designated support staff member or coordinator who will confirm the meeting with you via WhatsApp or phone."
+msgstr "Lorsque vous consultez une annonce, cochez la case <strong>« Planifier une Visite en Personne »</strong>, choisissez votre date et votre créneau horaire souhaités (Matin, Après-midi, etc.), puis envoyez la demande. Celle-ci parvient dans la boîte de réception centrale du Chef de Département (HOD) et est assignée à un collaborateur ou coordinateur dédié qui confirmera le rendez-vous avec vous par WhatsApp ou téléphone."
+
+msgid "Click on the <strong>\"Become a Coordinator\"</strong> button, complete the registration form with your name, phone number, and experience notes. Your application will be reviewed by the Head of Department (HOD). Once approved, you can log in, publish your listings, and manage inquiries."
+msgstr "Cliquez sur le bouton <strong>« Devenir Coordinateur »</strong>, remplissez le formulaire d'inscription avec votre nom, numéro de téléphone et remarques d'expérience. Votre candidature sera examinée par le Chef de Département (HOD). Une fois approuvé, vous pourrez vous connecter, publier vos annonces et gérer les demandes."
+
+msgid "Imovexa was born from a simple observation: finding a house for rent or a vehicle for sale shouldn't require walking for hours under the sun from one neighborhood to another asking strangers."
+msgstr "Imovexa est né d'un constat simple : trouver une maison à louer ou un véhicule à vendre ne devrait pas nécessiter de marcher pendant des heures sous le soleil d'un quartier à l'autre en questionnant des inconnus."
+
+msgid "Every listing coordinator is vetted and approved by our Head of Department (HOD) before receiving publishing rights."
+msgstr "Chaque coordinateur d'annonces est vérifié et approuvé par notre Chef de Département (HOD) avant d'obtenir les droits de publication."
+
+msgid "In-person visits and test drives are arranged through our central inbox and assigned directly to dedicated support staff."
+msgstr "Les visites en personne et les essais de véhicules sont organisés via notre boîte centrale et assignés directement à une équipe dédiée."
+
+msgid "Imovexa provides a centralized marketplace connecting property and vehicle coordinators with prospective buyers and tenants. Imovexa verifies coordinator identities through our Head of Department (HOD) approval process."
+msgstr "Imovexa propose une place de marché centralisée reliant les coordinateurs de biens et véhicules aux acheteurs et locataires potentiels. Imovexa vérifie l'identité des coordinateurs via la procédure d'approbation du Chef de Département (HOD)."
+
+msgid "Coordinators are required to publish truthful descriptions, genuine photographs, transparent pricing, and accurate geographical locations. Properties or vehicles that are rented or sold must be promptly marked as such."
+msgstr "Les coordinateurs sont tenus de publier des descriptions conformes, des photographies authentiques, une tarification transparente et des emplacements géographiques précis. Les biens ou véhicules loués ou vendus doivent être immédiatement signalés comme tels."
+
+msgid "Mark as Internal Note (Only visible to HOD and assigned team)"
+msgstr "Marquer comme note interne (visible uniquement par le HOD et l'équipe assignée)"
+
+msgid "Conversation with"
+msgstr "Conversation avec"
+
+msgid "Back to Central Inbox"
+msgstr "Retour à la Boîte Centrale"
+
+msgid "Back to My Inquiries"
+msgstr "Retour à Mes Demandes"
+
+msgid "Communication Thread"
+msgstr "Fil de Communication"
+
+msgid "Customer"
+msgstr "Client"
+
+msgid "Internal Team Note"
+msgstr "Note Interne de l'Équipe"
+
+msgid "Customer Information"
+msgstr "Informations Client"
+
+msgid "Confirmed For"
+msgstr "Confirmé Pour"
+
+msgid "Confirmed Date/Time"
+msgstr "Date/Heure Confirmée"
+
+msgid "HOD Delegation"
+msgstr "Délégation HOD"
+
+msgid "Assign Support Staff / Coordinator"
+msgstr "Assigner Collaborateur / Coordinateur"
+
+msgid "Conversation Status"
+msgstr "Statut de la Conversation"
+
+msgid "Assign Conversation"
+msgstr "Assigner la Conversation"
+
+msgid "Change Conversation Status"
+msgstr "Changer le Statut de la Conversation"
+
+msgid "Closed"
+msgstr "Fermé"
+
+msgid "Morning (08:30 - 11:30)"
+msgstr "Matin (08:30 - 11:30)"
+
+msgid "Afternoon (12:00 - 15:00)"
+msgstr "Après-midi (12:00 - 15:00)"
+
+msgid "Late Afternoon (15:00 - 18:00)"
+msgstr "Fin d'après-midi (15:00 - 18:00)"
+
+msgid "-- Select Time Window --"
+msgstr "-- Sélectionner un Créneau Horaire --"
+
+msgid "-- Unassigned --"
+msgstr "-- Non Assigné --"
+
+msgid "1. Overview"
+msgstr "1. Aperçu"
+
+msgid "2. Accurate Listings & Verification"
+msgstr "2. Annonces Exactes & Vérification"
+
+msgid "3. Customer Privacy & Address Security"
+msgstr "3. Confidentialité des Clients & Sécurité des Adresses"
+
+msgid "4. Coordinator Governance"
+msgstr "4. Gouvernance des Coordinateurs"
+
+msgid "A customer has paid a deposit or reserved it."
+msgstr "Un client a versé un acompte ou a réservé le bien."
+
+msgid "About Imovexa - Location-Based Marketplace"
+msgstr "À Propos d'Imovexa - Marché Basé sur la Localisation"
+
+msgid "Account Inactive"
+msgstr "Compte Inactif"
+
+msgid "Account Status - Imovexa"
+msgstr "Statut du Compte - Imovexa"
+
+msgid "Action"
+msgstr "Action"
+
+msgid "Action Event"
+msgstr "Événement d'Action"
+
+msgid "Action Pending"
+msgstr "Action en Attente"
+
+msgid "Actions"
+msgstr "Actions"
+
+msgid "Active"
+msgstr "Actif"
+
+msgid "Active & Approved"
+msgstr "Actif & Approuvé"
+
+msgid "Active & Visible"
+msgstr "Actif & Visible"
+
+msgid "Active Classification Hierarchy"
+msgstr "Hiérarchie de Classification Active"
+
+msgid "Actor"
+msgstr "Auteur"
+
+msgid "Add Subcategory"
+msgstr "Ajouter une Sous-catégorie"
+
+msgid "Administrative & Coordinator queries"
+msgstr "Questions administratives & coordinateurs"
+
+msgid "Agency / Branch name (optional)"
+msgstr "Nom de l'agence / succursale (optionnel)"
+
+msgid "Agency / Company"
+msgstr "Agence / Société"
+
+msgid "All"
+msgstr "Tous"
+
+msgid "All Cities"
+msgstr "Toutes les Villes"
+
+msgid "All Coordinators"
+msgstr "Tous les Coordinateurs"
+
+msgid "All Platform Listings"
+msgstr "Toutes les Annonces de la Plateforme"
+
+msgid "All Statuses"
+msgstr "Tous les Statuts"
+
+msgid "All Team Members"
+msgstr "Tous les Membres de l'Équipe"
+
+msgid "All customer inquiries are currently assigned to team members!"
+msgstr "Toutes les demandes clients sont actuellement assignées aux membres de l'équipe !"
+
+msgid "All new coordinator accounts are reviewed and approved by the Head of Department before activation to maintain marketplace quality."
+msgstr "Tous les nouveaux comptes de coordinateurs sont examinés et approuvés par le Chef de Département avant activation afin de maintenir la qualité de la plateforme."
+
+msgid "Already an approved coordinator?"
+msgstr "Déjà un coordinateur approuvé ?"
+
+msgid "An account with this email address already exists."
+msgstr "Un compte avec cette adresse email existe déjà."
+
+msgid "Answers to common questions for public visitors and prospective coordinators"
+msgstr "Réponses aux questions courantes pour les visiteurs publics et futurs coordinateurs"
+
+msgid "Any Bedrooms"
+msgstr "Toutes Chambres"
+
+msgid "Application Received - Approval Pending - Imovexa"
+msgstr "Candidature Reçue - Approbation en Attente - Imovexa"
+
+msgid "Applied Date"
+msgstr "Date de Candidature"
+
+msgid "Approve Account"
+msgstr "Approuver le Compte"
+
+msgid "Approve, reject, suspend, or reactivate coordinator registrations"
+msgstr "Approuver, rejeter, suspendre ou réactiver les inscriptions de coordinateurs"
+
+msgid "Approved"
+msgstr "Approuvé"
+
+msgid "Approved Coordinators"
+msgstr "Coordinateurs Agréés"
+
+msgid "Archived"
+msgstr "Archivé"
+
+msgid "Are you a property manager, real estate agent, or vehicle dealer?"
+msgstr "Êtes-vous un gestionnaire immobilier, un agent ou un concessionnaire automobile ?"
+
+msgid "Are you sure you want to permanently delete listing"
+msgstr "Êtes-vous sûr de vouloir supprimer définitivement l'annonce"
+
+msgid "Asking Price"
+msgstr "Prix Demandé"
+
+msgid "Assigned"
+msgstr "Assigné"
+
+msgid "Assigned Customer Inquiries"
+msgstr "Demandes Clients Assignées"
+
+msgid "Assigned Staff"
+msgstr "Personnel Assigné"
+
+msgid "Automatic"
+msgstr "Automatique"
+
+msgid "Available Listings"
+msgstr "Annonces Disponibles"
+
+msgid "Back to Coordinators"
+msgstr "Retour aux Coordinateurs"
+
+msgid "Brief description of your real estate or automotive experience (optional)"
+msgstr "Brève description de votre expérience immobilière ou automobile (optionnel)"
+
+msgid "Browse Marketplace"
+msgstr "Parcourir le Marché"
+
+msgid "Call Customer"
+msgstr "Appeler le Client"
+
+msgid "Can one coordinator see another coordinator's private dashboard?"
+msgstr "Un coordinateur peut-il voir le tableau de bord privé d'un autre coordinateur ?"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Cancelled"
+msgstr "Annulé"
+
+msgid "Category & Subcategory Management"
+msgstr "Gestion des Catégories & Sous-catégories"
+
+msgid "Category Name"
+msgstr "Nom de la Catégorie"
+
+msgid "Central Customer Inbox"
+msgstr "Boîte de Réception Centrale Clients"
+
+msgid "Change Account Password"
+msgstr "Changer le Mot de Passe du Compte"
+
+msgid "Change Status"
+msgstr "Changer le Statut"
+
+msgid "Channel"
+msgstr "Canal"
+
+msgid "Classification Type"
+msgstr "Type de Classification"
+
+msgid "Clear"
+msgstr "Effacer"
+
+msgid "Color"
+msgstr "Couleur"
+
+msgid "Commercial Property"
+msgstr "Bien Commercial"
+
+msgid "Completed"
+msgstr "Terminé"
+
+msgid "Concluded Deals"
+msgstr "Transactions Conclues"
+
+msgid "Confirm Deletion"
+msgstr "Confirmer la Suppression"
+
+msgid "Confirm Password"
+msgstr "Confirmer le Mot de Passe"
+
+msgid "Contact & Support"
+msgstr "Contact & Support"
+
+msgid "Contact Channel"
+msgstr "Canal de Contact"
+
+msgid "Contact Imovexa Central Support"
+msgstr "Contacter le Support Central d'Imovexa"
+
+msgid "Contact Info"
+msgstr "Coordonnées de Contact"
+
+msgid "Conversation"
+msgstr "Conversation"
+
+msgid "Coordinator"
+msgstr "Coordinateur"
+
+msgid "Coordinator Application"
+msgstr "Candidature de Coordinateur"
+
+msgid "Coordinator Approvals & Governance"
+msgstr "Approbations & Gouvernance des Coordinateurs"
+
+msgid "Coordinator Bio / Background:"
+msgstr "Bio / Parcours du Coordinateur :"
+
+msgid "Coordinator Governance"
+msgstr "Gouvernance des Coordinateurs"
+
+msgid "Coordinator Workspace"
+msgstr "Espace de Travail Coordinateur"
+
+msgid "Create Category"
+msgstr "Créer une Catégorie"
+
+msgid "Create New Category"
+msgstr "Créer une Nouvelle Catégorie"
+
+msgid "Currency"
+msgstr "Devise"
+
+msgid "Current Photos"
+msgstr "Photos Actuelles"
+
+msgid "Customer Support Staff"
+msgstr "Équipe Support Client"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Dedicated Electricity Meter"
+msgstr "Compteur Électrique Dédié"
+
+msgid "Delete"
+msgstr "Supprimer"
+
+msgid "Delete Listing?"
+msgstr "Supprimer l'Annonce ?"
+
+msgid "Delete this photograph?"
+msgstr "Supprimer cette photographie ?"
+
+msgid "Detailed description of the property or vehicle, neighborhood amenities, accessibility..."
+msgstr "Description détaillée du bien ou véhicule, commodités du quartier, accessibilité..."
+
+msgid "Details"
+msgstr "Détails"
+
+msgid "Diesel / Gasoil"
+msgstr "Diesel / Gasoil"
+
+msgid "Do I need to create an account to search for houses or cars?"
+msgstr "Dois-je créer un compte pour chercher des maisons ou des voitures ?"
+
+msgid "Douala & Yaoundé, Cameroon"
+msgstr "Douala & Yaoundé, Cameroun"
+
+msgid "Draft / Unavailable"
+msgstr "Brouillon / Indisponible"
+
+msgid "Edit"
+msgstr "Modifier"
+
+msgid "Edit Category"
+msgstr "Modifier la Catégorie"
+
+msgid "Electric"
+msgstr "Électrique"
+
+msgid "Eliminating the Search Burden"
+msgstr "Éliminer le Fardeau de la Recherche"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Email Address"
+msgstr "Adresse Email"
+
+msgid "Email Support"
+msgstr "Support par Email"
+
+msgid "Enter a secure password (min 8 chars)"
+msgstr "Entrez un mot de passe sécurisé (min 8 caractères)"
+
+msgid "Enter your password"
+msgstr "Entrez votre mot de passe"
+
+msgid "Enter your registered email"
+msgstr "Entrez votre email d'inscription"
+
+msgid "Evaluate credentials and control account authorization status"
+msgstr "Évaluer les compétences et gérer le statut d'autorisation du compte"
+
+msgid "Event Details"
+msgstr "Détails de l'Événement"
+
+msgid "Exact door number / street is kept private for security. It will be provided upon visit appointment confirmation."
+msgstr "Le numéro de porte et la rue exacte sont gardés privés par sécurité. Ils seront fournis lors de la confirmation du rendez-vous de visite."
+
+msgid "Execute Decision"
+msgstr "Exécuter la Décision"
+
+msgid "Fast response for visit scheduling"
+msgstr "Réponse rapide pour la planification des visites"
+
+msgid "Featured"
+msgstr "En Vedette"
+
+msgid "Fill in accurate property or vehicle details, location, and photos"
+msgstr "Renseignez les détails précis du bien ou véhicule, la localisation et les photos"
+
+msgid "Filter"
+msgstr "Filtrer"
+
+msgid "Filter Logs"
+msgstr "Filtrer les Journaux"
+
+msgid "Filter by action (e.g. COORDINATOR_APPROVED, LISTING_STATUS_CHANGED, INQUIRY_ASSIGNED)..."
+msgstr "Filtrer par action (ex. COORDINATOR_APPROVED, LISTING_STATUS_CHANGED, INQUIRY_ASSIGNED)..."
+
+msgid "Find Properties & Vehicles Near You Without Traveling"
+msgstr "Trouvez des Biens & Véhicules Près de Chez Vous Sans Vous Déplacer"
+
+msgid "For Lease"
+msgstr "À Bail"
+
+msgid "General Information"
+msgstr "Informations Générales"
+
+msgid "HOD Action Decision"
+msgstr "Décision d'Action HOD"
+
+msgid "HOD Admin"
+msgstr "Admin HOD"
+
+msgid "HOD Administration"
+msgstr "Administration HOD"
+
+msgid "HOD Approved Account"
+msgstr "Compte Approuvé par le HOD"
+
+msgid "Head of Department"
+msgstr "Chef de Département"
+
+msgid "Head of Department (Principal Administrator)"
+msgstr "Chef de Département (Administrateur Principal)"
+
+msgid "Headquarters"
+msgstr "Siège Social"
+
+msgid "Hidden from the public until ready."
+msgstr "Masqué au public jusqu'à ce qu'il soit prêt."
+
+msgid "Hide exact street address on public listing (only show quarter & landmark until visit confirmation)"
+msgstr "Masquer l'adresse exacte sur l'annonce publique (afficher uniquement le quartier et le repère jusqu'à confirmation de visite)"
+
+msgid "How can I become an approved listing coordinator?"
+msgstr "Comment devenir coordinateur d'annonces agréé ?"
+
+msgid "How does the physical visit or test drive appointment work?"
+msgstr "Comment fonctionne la visite physique ou l'essai de véhicule ?"
+
+msgid "Hybrid"
+msgstr "Hybride"
+
+msgid "I would like to request an in-person visit / test drive"
+msgstr "Je souhaite demander une visite sur place / un essai"
+
+msgid "IP Address"
+msgstr "Adresse IP"
+
+msgid "Icon Class"
+msgstr "Classe d'Icône"
+
+msgid "If you believe this is in error, please contact customer support or the administrator at"
+msgstr "Si vous pensez qu'il s'agit d'une erreur, veuillez contacter le support client ou l'administrateur à"
+
+msgid "Imovexa - Find Properties & Vehicles In Your Neighborhood"
+msgstr "Imovexa - Trouvez Biens & Véhicules dans Votre Quartier"
+
+msgid "In Process / None"
+msgstr "En Traitement / Aucun"
+
+msgid "In Progress"
+msgstr "En Cours"
+
+msgid "Invalid email or password."
+msgstr "Email ou mot de passe invalide."
+
+msgid "Join Imovexa as a Coordinator"
+msgstr "Rejoindre Imovexa en tant que Coordinateur"
+
+msgid "Join Imovexa as an authorized coordinator. Publish verified listings, manage customer inquiries, and connect with serious clients in your city."
+msgstr "Rejoignez Imovexa en tant que coordinateur agréé. Publiez des annonces vérifiées, gérez les demandes clients et échangez avec des clients sérieux dans votre ville."
+
+msgid "Kitchen Facilities"
+msgstr "Équipements de Cuisine"
+
+msgid "Land Area (m²)"
+msgstr "Superficie du Terrain (m²)"
+
+msgid "Land Specifications"
+msgstr "Spécifications du Terrain"
+
+msgid "Land Title"
+msgstr "Titre Foncier"
+
+msgid "Land Title Available"
+msgstr "Titre Foncier Disponible"
+
+msgid "Latitude"
+msgstr "Latitude"
+
+msgid "Listing"
+msgstr "Annonce"
+
+msgid "Listing Coordinator"
+msgstr "Coordinateur d'Annonces"
+
+msgid "Listing Title"
+msgstr "Titre de l'Annonce"
+
+msgid "Listings"
+msgstr "Annonces"
+
+msgid "Listings Published by"
+msgstr "Annonces Publiées par"
+
+msgid "Living Rooms"
+msgstr "Salons"
+
+msgid "Location"
+msgstr "Localisation"
+
+msgid "Longitude"
+msgstr "Longitude"
+
+msgid "Make / Brand"
+msgstr "Marque"
+
+msgid "Manage all properties and vehicles published under your coordinator account"
+msgstr "Gérez tous les biens et véhicules publiés sous votre compte de coordinateur"
+
+msgid "Manual"
+msgstr "Manuelle"
+
+msgid "Message"
+msgstr "Message"
+
+msgid "Mileage (km)"
+msgstr "Kilométrage (km)"
+
+msgid "Monitor and delegate all incoming customer inquiries and appointment requests"
+msgstr "Surveiller et déléguer toutes les demandes clients entrantes et prises de rendez-vous"
+
+msgid "Monitor, feature, or moderate listings across all coordinators"
+msgstr "Surveiller, mettre en avant ou modérer les annonces de tous les coordinateurs"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "Notice on HOD Approval:"
+msgstr "Note sur l'Approbation du HOD :"
+
+msgid "Once approved and activated, you will be able to log in to your private workspace."
+msgstr "Une fois approuvé et activé, vous pourrez vous connecter à votre espace de travail privé."
+
+msgid "WhatsApp"
+msgstr "WhatsApp"
+
+msgid "Account Name / Login"
+msgstr "Nom de compte / Identifiant"
+
+msgid "Description (English)"
+msgstr "Description (Anglais)"
+
+msgid "Description (French)"
+msgstr "Description (Français)"
+
+msgid "Description détaillée en français (Optionnel)..."
+msgstr "Description détaillée en français (Optionnel)..."
+
+msgid "Email address is required."
+msgstr "L'adresse e-mail est obligatoire."
+
+msgid "Listing Title (English)"
+msgstr "Titre de l'annonce (Anglais)"
+
+msgid "Listing Title (French)"
+msgstr "Titre de l'annonce (Français)"
+
+msgid "Your account details and profile have been updated."
+msgstr "Les détails de votre compte et votre profil ont été mis à jour."
+
+msgid "Your password has been changed successfully."
+msgstr "Votre mot de passe a été modifié avec succès."
+
+msgid "e.g. Villa Moderne de 3 Chambres avec Jardin (Optionnel)"
+msgstr "ex: Villa Moderne de 3 Chambres avec Jardin (Optionnel)"
+
+
+msgid "All Accounts"
+msgstr "Tous les Comptes"
+
+msgid "All Platform Accounts"
+msgstr "Tous les Comptes de la Plateforme"
+
+msgid "Review all registered accounts, roles, ratings, and duplicate IP indicators"
+msgstr "Examinez tous les comptes inscrits, rôles, notes et indicateurs d'IP en double"
+
+msgid "All Roles"
+msgstr "Tous les Rôles"
+
+msgid "Avg Rating"
+msgstr "Note Moy."
+
+msgid "IP registration matches"
+msgstr "Correspondances IP"
+
+msgid "matches"
+msgstr "correspondances"
+
+msgid "Duplicate IP"
+msgstr "IP en double"
+
+msgid "Duplicate IP Alert"
+msgstr "Alerte IP en double"
+
+msgid "Message Coordinator"
+msgstr "Contacter le Coordinateur"
+
+msgid "Review Account"
+msgstr "Examiner le Compte"
+
+msgid "Customer Performance Ratings"
+msgstr "Évaluations de Performance Client"
+
+msgid "No ratings yet"
+msgstr "Pas encore de notes"
+
+msgid "No customer ratings recorded for this account yet."
+msgstr "Aucune évaluation client enregistrée pour ce compte."
+
+msgid "Customer Agent Ratings & Performance"
+msgstr "Notes des Agents & Performance Client"
+
+msgid "Overall average:"
+msgstr "Moyenne générale :"
+
+msgid "ratings"
+msgstr "évaluations"
+
+msgid "Review all accounts"
+msgstr "Examiner tous les comptes"
+
+msgid "Agent"
+msgstr "Agent"
+
+msgid "Score"
+msgstr "Note"
+
+msgid "Feedback"
+msgstr "Commentaire"
+
+msgid "No customer ratings submitted yet."
+msgstr "Aucune évaluation client soumise pour le moment."
+
+msgid "For Sale listing(s) awaiting administrator document review or clarification."
+msgstr "Annonce(s) à vendre en attente d'examen des documents ou de clarification par l'administrateur."
+
+msgid "Review Sale Listings"
+msgstr "Examiner les Annonces à Vendre"
+
+msgid "Customer Follow-up"
+msgstr "Suivi Client"
+
+msgid "Rating received:"
+msgstr "Note reçue :"
+
+msgid "Contact the customer after service completion or send a one-time satisfaction survey."
+msgstr "Contactez le client après le service ou envoyez une enquête de satisfaction à usage unique."
+
+msgid "Send follow-up survey"
+msgstr "Envoyer l'enquête de suivi"
+
+msgid "One-time rating link:"
+msgstr "Lien d'évaluation à usage unique :"
+
+msgid "Send survey via WhatsApp"
+msgstr "Envoyer l'enquête via WhatsApp"
+
+msgid "Follow-up becomes available when the inquiry or appointment is completed."
+msgstr "Le suivi devient disponible lorsque la demande ou le rendez-vous est terminé."
+
+msgid "Rate Your Service"
+msgstr "Évaluez Votre Service"
+
+msgid "Rate Your Imovexa Service"
+msgstr "Évaluez Votre Service Imovexa"
+
+msgid "How was your experience with"
+msgstr "Comment s'est passée votre expérience avec"
+
+msgid "Rating (1 to 5)"
+msgstr "Note (1 à 5)"
+
+msgid "Submit rating"
+msgstr "Soumettre la note"
+
+msgid "Rating Submitted"
+msgstr "Note Soumise"
+
+msgid "Thank you for your feedback."
+msgstr "Merci pour votre avis."
+
+msgid "Your rating has been recorded."
+msgstr "Votre note a été enregistrée."
+
+msgid "Plans and Subscription"
+msgstr "Plans et Abonnement"
+
+msgid "Plans"
+msgstr "Plans"
+
+msgid "Current access:"
+msgstr "Accès actuel :"
+
+msgid "Unlimited"
+msgstr "Illimité"
+
+msgid "Unlimited listings"
+msgstr "Annonces illimitées"
+
+msgid "Up to 10 listings"
+msgstr "Jusqu'à 10 annonces"
+
+msgid "Annual"
+msgstr "Annuel"
+
+msgid "month"
+msgstr "mois"
+
+msgid "year"
+msgstr "an"
+
+msgid "Request a subscription"
+msgstr "Demander un abonnement"
+
+msgid "Pay via MTN MoMo or Orange Money, then submit the transaction reference. Your plan starts after administrator verification."
+msgstr "Payez via MTN MoMo ou Orange Money, puis soumettez la référence de transaction. Votre plan démarre après vérification de l'administrateur."
+
+msgid "Submit payment for verification"
+msgstr "Soumettre le paiement pour vérification"
+
+msgid "Payment requests"
+msgstr "Demandes de paiement"
+
+msgid "Plan"
+msgstr "Plan"
+
+msgid "Amount"
+msgstr "Montant"
+
+msgid "Payment reference"
+msgstr "Référence de paiement"
+
+msgid "Valid until"
+msgstr "Valide jusqu'au"
+
+msgid "No paid subscription requests yet."
+msgstr "Aucune demande d'abonnement payant pour le moment."
+
+msgid "Subscription Payments"
+msgstr "Paiements d'Abonnement"
+
+msgid "Subscription Verification"
+msgstr "Vérification d'Abonnement"
+
+msgid "Subscription Payment Verification"
+msgstr "Vérification des Paiements d'Abonnement"
+
+msgid "Verify and activate"
+msgstr "Vérifier et activer"
+
+msgid "Reject"
+msgstr "Rejeter"
+
+msgid "No subscription requests found."
+msgstr "Aucune demande d'abonnement trouvée."
+
+msgid "Plan:"
+msgstr "Plan :"
+
+msgid "Manage plan"
+msgstr "Gérer le plan"
+
+msgid "Renew subscription"
+msgstr "Renouveler l'abonnement"
+
+msgid "Free trial"
+msgstr "Essai gratuit"
+
+msgid "Expired"
+msgstr "Expiré"
+
+msgid "Views by Listing Category"
+msgstr "Vues par Catégorie d'Annonce"
+
+msgid "Customer Messages"
+msgstr "Messages Clients"
+
+msgid "Your trial or paid subscription has ended."
+msgstr "Votre période d'essai ou abonnement payant est terminé."
+
+msgid "Customer phone numbers and direct contact are hidden until you renew a subscription plan."
+msgstr "Les numéros de téléphone des clients et le contact direct sont masqués jusqu'au renouvellement d'un abonnement."
+
+msgid "Sale Verification Documents"
+msgstr "Documents de Vérification de Vente"
+
+msgid "Attach at least one ownership or authorization document for any For Sale listing. These files are private and visible only to administrators."
+msgstr "Joignez au moins un document de propriété ou d'autorisation pour toute annonce À Vendre. Ces fichiers sont privés et visibles uniquement par les administrateurs."
+
+msgid "Sale Listings Awaiting Review"
+msgstr "Annonces à Vendre en Attente d'Examen"
+
+msgid "No ownership documents provided"
+msgstr "Aucun document de propriété fourni"
+
+msgid "Contact coordinator"
+msgstr "Contacter le coordinateur"
+
+msgid "Approve for publication"
+msgstr "Approuver pour publication"
+
+msgid "Request clarification"
+msgstr "Demander des clarifications"
+
+msgid "Sale Approved"
+msgstr "Vente Approuvée"
+
+msgid "Clarification Needed"
+msgstr "Clarification Requise"
+
+msgid "Pending Sale Review"
+msgstr "Examen Vente en Attente"
+
+msgid "Coordinator Messages"
+msgstr "Messages Coordinateurs"
+
+msgid "Administrator"
+msgstr "Administrateur"
+
+msgid "Administrator Messages"
+msgstr "Messages Administrateur"
+
+msgid "Administrator and Coordinator Messages"
+msgstr "Messages Administrateur et Coordinateur"
+
+msgid "Administrator & Coordinator Messages"
+msgstr "Messages Administrateur & Coordinateur"
+
+msgid "Private service and listing discussions with"
+msgstr "Discussions privées sur le service et les annonces avec"
+
+msgid "Send message"
+msgstr "Envoyer le message"
+
+msgid "No messages yet."
+msgstr "Aucun message pour le moment."
+
+msgid "Active Conversations"
+msgstr "Conversations Actives"
+
+msgid "Message a Coordinator"
+msgstr "Contacter un Coordinateur"
+
+msgid "No coordinator conversations started yet."
+msgstr "Aucune conversation avec un coordinateur pour le moment."
+
+msgid "Message Administrator"
+msgstr "Contacter l'Administrateur"

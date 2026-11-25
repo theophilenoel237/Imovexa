@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Inquiry, InquiryMessage, Appointment
+from .models import Inquiry, InquiryMessage, Appointment, CustomerRating
 
 
 class InquiryMessageInline(admin.TabularInline):
@@ -33,3 +33,11 @@ class AppointmentAdmin(admin.ModelAdmin):
 class InquiryMessageAdmin(admin.ModelAdmin):
     list_display = ('inquiry', 'sender', 'is_internal_note', 'created_at')
     list_filter = ('is_internal_note',)
+
+
+@admin.register(CustomerRating)
+class CustomerRatingAdmin(admin.ModelAdmin):
+    list_display = ('inquiry', 'agent', 'score', 'issued_at', 'submitted_at')
+    list_filter = ('score', 'submitted_at')
+    search_fields = ('inquiry__reference_number', 'inquiry__customer_name', 'agent__full_name')
+    readonly_fields = ('token', 'issued_at')

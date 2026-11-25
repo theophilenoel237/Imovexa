@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Rate Your Service" %} - Imovexa{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 720px;">
+  <div class="card border-0 shadow-sm rounded-4 p-4">
+    <h2 class="fw-bold">{% trans "Rate Your Imovexa Service" %}</h2>
+    <p>{% trans "How was your experience with" %} {{ rating.agent.full_name }}?</p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3"><label class="form-label" for="{{ form.score.id_for_label }}">{% trans "Rating (1 to 5)" %}</label>{{ form.score }}{{ form.score.errors }}</div>
+      <div class="mb-3"><label class="form-label" for="{{ form.feedback.id_for_label }}">{% trans "Feedback" %}</label>{{ form.feedback }}{{ form.feedback.errors }}</div>
+      <button class="btn btn-primary" type="submit">{% trans "Submit rating" %}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

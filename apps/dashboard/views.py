@@ -1,10 +1,10 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Sum
+from django.db.models import Avg, Count, Sum
 from apps.accounts.models import CustomUser
 from apps.accounts.permissions import hod_required, coordinator_required
 from apps.catalog.models import Listing, Category
-from apps.inquiries.models import Inquiry, Appointment
+from apps.inquiries.models import Inquiry, Appointment, CustomerRating
 from apps.core.models import ActivityLog
 
 
@@ -59,6 +59,20 @@ def hod_dashboard_view(request):
 
     recent_listings = Listing.objects.select_related('coordinator', 'category', 'location').order_by('-created_at')[:6]
     recent_activity = ActivityLog.objects.select_related('actor').order_by('-created_at')[:8]
+    ratings = CustomerRating.objects.filter(
+        submitted_at__isnull=False,
+    ).select_related('agent', 'inquiry', 'inquiry__listing').order_by('-submitted_at')
+    rating_metrics = ratings.aggregate(total=Count('id'), average=Avg('score'))
+    agent_ratings_summary = (
+        ratings.filter(agent__isnull=False)
+        .values('agent__id', 'agent__full_name', 'agent__role')
+        .annotate(average=Avg('score'), total=Count('id'))
+        .order_by('-average', '-total')
+    )
+    pending_sale_reviews_count = Listing.objects.filter(
+        listing_type=Listing.TransactionType.SALE,
+        sale_review_status__in=[Listing.SaleReviewStatus.PENDING, Listing.SaleReviewStatus.REJECTED],
+    ).count()
 
     return render(request, 'hod/dashboard.html', {
         'coordinators_total': coordinators_total,
@@ -78,6 +92,11 @@ def hod_dashboard_view(request):
         'urgent_inquiries': urgent_inquiries,
         'recent_listings': recent_listings,
         'recent_activity': recent_activity,
+        'ratings': ratings[:8],
+        'ratings_total': rating_metrics['total'],
+        'ratings_average': rating_metrics['average'] or 0,
+        'agent_ratings_summary': agent_ratings_summary[:10],
+        'pending_sale_reviews_count': pending_sale_reviews_count,
     })
 
 
@@ -102,8 +121,20 @@ def coordinator_dashboard_view(request):
 
     # Inquiries submitted directly on coordinator's listings
     inquiries_on_my_listings_count = Inquiry.objects.filter(listing__coordinator=request.user).count()
+    pending_customer_messages = Inquiry.objects.filter(
+        listing__coordinator=request.user,
+        status__in=[Inquiry.Status.NEW, Inquiry.Status.ASSIGNED, Inquiry.Status.IN_PROGRESS],
+    ).count()
+    if not request.user.can_manage_listings:
+        my_inquiries = Inquiry.objects.none()
+        active_inquiries_count = 0
 
-    recent_listings = my_listings.select_related('category', 'location').prefetch_related('images').order_by('-created_at')[:5]
+    views_by_category = (
+        my_listings.values('category__name', 'category__name_fr')
+        .annotate(views=Sum('views_count'), listings_count=Count('id'))
+        .order_by('-views')
+    )
+    recent_listings = my_listings.select_related('category', 'location').prefetch_related('images').order_by('-views_count', '-created_at')[:10]
     recent_inquiries = my_inquiries[:5]
 
     return render(request, 'coordinator/dashboard.html', {
@@ -113,8 +144,14 @@ def coordinator_dashboard_view(request):
         'sold_listings': sold_listings,
         'draft_listings': draft_listings,
         'total_views': total_views,
+        'views_by_category': views_by_category,
         'active_inquiries_count': active_inquiries_count,
         'inquiries_on_my_listings_count': inquiries_on_my_listings_count,
         'recent_listings': recent_listings,
         'recent_inquiries': recent_inquiries,
+        'subscription_active': request.user.can_manage_listings,
+        'subscription_label': request.user.subscription_label,
+        'listing_limit': request.user.listing_limit,
+        'access_ends_at': request.user.access_ends_at,
+        'pending_customer_messages': pending_customer_messages if not request.user.can_manage_listings else 0,
     })

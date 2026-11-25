@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Plans and Subscription" %} - Imovexa{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h2 class="fw-bold mb-1">{% trans "Plans and Subscription" %}</h2>
+  <p class="text-muted">{% trans "Current access:" %} <strong>{{ user.subscription_label }}</strong>
+    {% if user.can_manage_listings %} · {{ user.listings.count }}/{{ user.listing_limit|default:_("Unlimited") }} {% trans "listings" %}{% endif %}
+  </p>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="card h-100 p-3"><h4>Standard</h4><p class="fs-4">2,000 FCFA / {% trans "month" %}</p><p>{% trans "Up to 10 listings" %}</p></div></div>
+    <div class="col-md-4"><div class="card h-100 p-3"><h4>VIP</h4><p class="fs-4">5,000 FCFA / {% trans "month" %}</p><p>{% trans "Unlimited listings" %}</p></div></div>
+    <div class="col-md-4"><div class="card h-100 p-3"><h4>{% trans "Annual" %}</h4><p class="fs-4">35,000 FCFA / {% trans "year" %}</p><p>{% trans "Unlimited listings" %}</p></div></div>
+  </div>
+
+  <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+    <h5 class="fw-bold">{% trans "Request a subscription" %}</h5>
+    <p class="small text-muted">{% trans "Pay via MTN MoMo or Orange Money, then submit the transaction reference. Your plan starts after administrator verification." %}</p>
+    <form method="post" class="row g-3">
+      {% csrf_token %}
+      <div class="col-md-4">{{ form.plan.label_tag }}{{ form.plan }}{{ form.plan.errors }}</div>
+      <div class="col-md-4">{{ form.payment_method.label_tag }}{{ form.payment_method }}{{ form.payment_method.errors }}</div>
+      <div class="col-md-4">{{ form.payment_reference.label_tag }}{{ form.payment_reference }}{{ form.payment_reference.errors }}</div>
+      <div class="col-12"><button class="btn btn-primary" type="submit">{% trans "Submit payment for verification" %}</button></div>
+    </form>
+  </div>
+
+  <div class="card border-0 shadow-sm rounded-4 p-4">
+    <h5 class="fw-bold">{% trans "Payment requests" %}</h5>
+    <div class="table-responsive"><table class="table">
+      <thead><tr><th>{% trans "Plan" %}</th><th>{% trans "Amount" %}</th><th>{% trans "Payment reference" %}</th><th>{% trans "Status" %}</th><th>{% trans "Valid until" %}</th></tr></thead>
+      <tbody>{% for item in subscriptions %}
+        <tr><td>{{ item.get_plan_display }}</td><td>{{ item.amount }} FCFA</td><td>{{ item.payment_reference }}</td><td>{{ item.get_status_display }}</td><td>{{ item.ends_at|default:"—" }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="text-muted">{% trans "No paid subscription requests yet." %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+</div>
+{% endblock %}

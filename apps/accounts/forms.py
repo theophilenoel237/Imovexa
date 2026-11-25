@@ -1,7 +1,8 @@
 from django import forms
 from django.contrib.auth import authenticate
 from django.contrib.auth.forms import PasswordChangeForm
-from .models import CustomUser
+from django.utils.translation import gettext_lazy as _
+from .models import CustomUser, PlanSubscription, CoordinatorMessage
 
 
 class CoordinatorRegistrationForm(forms.ModelForm):
@@ -10,31 +11,31 @@ class CoordinatorRegistrationForm(forms.ModelForm):
     Role is strictly hardcoded to COORDINATOR and status to PENDING_APPROVAL.
     """
     password = forms.CharField(
-        label="Password",
-        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Enter a secure password (min 8 chars)'}),
+        label=_("Password"),
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': _('Enter a secure password (min 8 chars)')}),
         min_length=8
     )
     confirm_password = forms.CharField(
-        label="Confirm Password",
-        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Repeat your password'})
+        label=_("Confirm Password"),
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': _('Repeat your password')})
     )
 
     class Meta:
         model = CustomUser
         fields = ['full_name', 'email', 'phone_number', 'whatsapp_number', 'agency_name', 'bio']
         widgets = {
-            'full_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. John Doe'}),
+            'full_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. John Doe')}),
             'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'name@example.com'}),
             'phone_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. +237 6XX XX XX XX'}),
             'whatsapp_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. +237 6XX XX XX XX'}),
-            'agency_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Agency / Branch name (optional)'}),
-            'bio': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Brief description of your real estate or automotive experience (optional)'}),
+            'agency_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('Agency / Branch name (optional)')}),
+            'bio': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': _('Brief description of your real estate or automotive experience (optional)')}),
         }
 
     def clean_email(self):
         email = self.cleaned_data.get('email', '').lower()
         if CustomUser.objects.filter(email=email).exists():
-            raise forms.ValidationError("An account with this email address already exists.")
+            raise forms.ValidationError(_("An account with this email address already exists."))
         return email
 
     def clean(self):
@@ -43,7 +44,7 @@ class CoordinatorRegistrationForm(forms.ModelForm):
         confirm_password = cleaned_data.get('confirm_password')
 
         if password and confirm_password and password != confirm_password:
-            self.add_error('confirm_password', "Passwords do not match.")
+            self.add_error('confirm_password', _("Passwords do not match."))
 
         return cleaned_data
 
@@ -66,12 +67,12 @@ class LoginForm(forms.Form):
     Login form verifying credentials and checking account approval status.
     """
     email = forms.EmailField(
-        label="Email Address",
-        widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'Enter your registered email', 'autocomplete': 'email'})
+        label=_("Email Address"),
+        widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': _('Enter your registered email'), 'autocomplete': 'email'})
     )
     password = forms.CharField(
-        label="Password",
-        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Enter your password', 'autocomplete': 'current-password'})
+        label=_("Password"),
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': _('Enter your password'), 'autocomplete': 'current-password'})
     )
 
     def clean(self):
@@ -85,25 +86,25 @@ class LoginForm(forms.Form):
                 try:
                     existing_user = CustomUser.objects.get(email=email)
                     if not existing_user.check_password(password):
-                        raise forms.ValidationError("Invalid email or password.")
+                        raise forms.ValidationError(_("Invalid email or password."))
                 except CustomUser.DoesNotExist:
-                    raise forms.ValidationError("Invalid email or password.")
+                    raise forms.ValidationError(_("Invalid email or password."))
 
             if user is not None:
                 if not user.is_active:
-                    raise forms.ValidationError("This account is inactive. Please contact the administrator.")
+                    raise forms.ValidationError(_("This account is inactive. Please contact the administrator."))
                 
                 # Check coordinator approval status
                 if user.is_coordinator:
                     if user.status == CustomUser.Status.PENDING_APPROVAL or not user.is_approved:
                         raise forms.ValidationError(
-                            "Your coordinator account is currently pending approval by the Head of Department (HOD). "
-                            "You will be granted access once approved."
+                            _("Your coordinator account is currently pending approval by the Head of Department (HOD). "
+                              "You will be granted access once approved.")
                         )
                     elif user.status == CustomUser.Status.SUSPENDED:
-                        raise forms.ValidationError("Your coordinator account has been suspended. Please contact the Head of Department.")
+                        raise forms.ValidationError(_("Your coordinator account has been suspended. Please contact the Head of Department."))
                     elif user.status == CustomUser.Status.REJECTED:
-                        raise forms.ValidationError("Your coordinator application was rejected. Please contact support.")
+                        raise forms.ValidationError(_("Your coordinator application was rejected. Please contact support."))
 
             self.user = user
 
@@ -114,11 +115,12 @@ class LoginForm(forms.Form):
 
 
 class UserProfileForm(forms.ModelForm):
-    """Form for users to update their profile info."""
+    """Form for users to update their profile info including account name (email)."""
     class Meta:
         model = CustomUser
-        fields = ['full_name', 'phone_number', 'whatsapp_number', 'agency_name', 'bio', 'avatar']
+        fields = ['email', 'full_name', 'phone_number', 'whatsapp_number', 'agency_name', 'bio', 'avatar']
         widgets = {
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'name@example.com'}),
             'full_name': forms.TextInput(attrs={'class': 'form-control'}),
             'phone_number': forms.TextInput(attrs={'class': 'form-control'}),
             'whatsapp_number': forms.TextInput(attrs={'class': 'form-control'}),
@@ -127,17 +129,55 @@ class UserProfileForm(forms.ModelForm):
             'avatar': forms.FileInput(attrs={'class': 'form-control'}),
         }
 
+    def clean_email(self):
+        email = self.cleaned_data.get('email', '').strip().lower()
+        if not email:
+            raise forms.ValidationError(_("Email address is required."))
+        if CustomUser.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(_("An account with this email address already exists."))
+        return email
+
 
 class CoordinatorApprovalActionForm(forms.Form):
     """HOD action form for coordinators (Approve / Reject / Suspend / Reactivate)."""
     ACTION_CHOICES = [
-        ('approve', 'Approve Account'),
-        ('reject', 'Reject Application'),
-        ('suspend', 'Suspend Account'),
-        ('reactivate', 'Reactivate Account'),
+        ('approve', _('Approve Account')),
+        ('reject', _('Reject Application')),
+        ('suspend', _('Suspend Account')),
+        ('reactivate', _('Reactivate Account')),
     ]
     action = forms.ChoiceField(choices=ACTION_CHOICES, widget=forms.Select(attrs={'class': 'form-select'}))
     reason = forms.CharField(
         required=False,
-        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Reason or note (optional for approval, recommended for rejection/suspension)'})
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': _('Reason or note (optional for approval, recommended for rejection/suspension)')})
     )
+
+
+class SubscriptionRequestForm(forms.ModelForm):
+    class Meta:
+        model = PlanSubscription
+        fields = ['plan', 'payment_method', 'payment_reference']
+        widgets = {
+            'plan': forms.Select(attrs={'class': 'form-select'}),
+            'payment_method': forms.Select(attrs={'class': 'form-select'}),
+            'payment_reference': forms.TextInput(attrs={'class': 'form-control'}),
+        }
+
+    def clean_payment_reference(self):
+        value = self.cleaned_data['payment_reference'].strip()
+        if not value:
+            raise forms.ValidationError(_("Enter the payment transaction reference."))
+        return value
+
+
+class CoordinatorMessageForm(forms.ModelForm):
+    class Meta:
+        model = CoordinatorMessage
+        fields = ['message_text']
+        widgets = {
+            'message_text': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': _('Write a message to the administrator or coordinator...'),
+            }),
+        }

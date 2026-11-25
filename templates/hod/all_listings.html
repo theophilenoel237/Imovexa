@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}All Platform Listings - HOD Administration{% endblock %}
+{% block title %}{% trans "All Platform Listings" %} - {% trans "HOD Administration" %}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -8,11 +9,11 @@
   <!-- Header -->
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
-      <h2 class="fw-bold mb-1">Platform Listings Oversight</h2>
-      <p class="text-muted small mb-0">Monitor, feature, or moderate listings across all coordinators</p>
+      <h2 class="fw-bold mb-1">{% trans "Platform Listings Oversight" %}</h2>
+      <p class="text-muted small mb-0">{% trans "Monitor, feature, or moderate listings across all coordinators" %}</p>
     </div>
     <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill">
-      {{ stats.total }} Total Listings Across System
+      {{ stats.total }} {% trans "Total Listings Across System" %}
     </span>
   </div>
 
@@ -20,11 +21,11 @@
   <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white p-3">
     <form method="get" class="row g-2 align-items-center">
       <div class="col-md-3">
-        <input type="text" name="q" value="{{ selected_q }}" class="form-control form-control-sm" placeholder="Search by title, reference code...">
+        <input type="text" name="q" value="{{ selected_q }}" class="form-control form-control-sm" placeholder="{% trans 'Search by title, reference code...' %}">
       </div>
       <div class="col-md-3">
         <select name="coordinator" class="form-select form-select-sm">
-          <option value="">All Coordinators</option>
+          <option value="">{% trans "All Coordinators" %}</option>
           {% for coord in coordinators %}
             <option value="{{ coord.id }}" {% if selected_coordinator == coord.id|stringformat:"s" %}selected{% endif %}>
               {{ coord.full_name }} ({{ coord.email }})
@@ -34,31 +35,58 @@
       </div>
       <div class="col-md-2">
         <select name="category" class="form-select form-select-sm">
-          <option value="">All Categories</option>
+          <option value="">{% trans "All Categories" %}</option>
           {% for cat in categories %}
             <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"s" %}selected{% endif %}>
-              {{ cat.name }}
+              {% trans cat.name %}
             </option>
           {% endfor %}
         </select>
       </div>
       <div class="col-md-2">
         <select name="status" class="form-select form-select-sm">
-          <option value="all">All Statuses</option>
-          <option value="AVAILABLE" {% if selected_status == 'AVAILABLE' %}selected{% endif %}>Available</option>
-          <option value="RENTED" {% if selected_status == 'RENTED' %}selected{% endif %}>Rented</option>
-          <option value="SOLD" {% if selected_status == 'SOLD' %}selected{% endif %}>Sold</option>
-          <option value="RESERVED" {% if selected_status == 'RESERVED' %}selected{% endif %}>Reserved</option>
-          <option value="DRAFT" {% if selected_status == 'DRAFT' %}selected{% endif %}>Draft</option>
-          <option value="UNAVAILABLE" {% if selected_status == 'UNAVAILABLE' %}selected{% endif %}>Unavailable</option>
+          <option value="all">{% trans "All Statuses" %}</option>
+          <option value="AVAILABLE" {% if selected_status == 'AVAILABLE' %}selected{% endif %}>{% trans "Available" %}</option>
+          <option value="RENTED" {% if selected_status == 'RENTED' %}selected{% endif %}>{% trans "Rented" %}</option>
+          <option value="SOLD" {% if selected_status == 'SOLD' %}selected{% endif %}>{% trans "Sold" %}</option>
+          <option value="RESERVED" {% if selected_status == 'RESERVED' %}selected{% endif %}>{% trans "Reserved" %}</option>
+          <option value="DRAFT" {% if selected_status == 'DRAFT' %}selected{% endif %}>{% trans "Draft" %}</option>
+          <option value="UNAVAILABLE" {% if selected_status == 'UNAVAILABLE' %}selected{% endif %}>{% trans "Unavailable" %}</option>
         </select>
       </div>
       <div class="col-md-2 d-flex gap-1">
-        <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
-        <a href="{% url 'catalog:hod_all_listings' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        <button type="submit" class="btn btn-primary btn-sm w-100">{% trans "Filter" %}</button>
+        <a href="{% url 'catalog:hod_all_listings' %}" class="btn btn-outline-secondary btn-sm">{% trans "Reset" %}</a>
       </div>
     </form>
   </div>
+
+  {% if pending_sale_reviews %}
+    <div class="card border-warning shadow-sm rounded-4 mb-4 bg-white p-4">
+      <h5 class="fw-bold">{% trans "Sale Listings Awaiting Review" %}</h5>
+      {% for sale in pending_sale_reviews %}
+        <div class="border-top py-3">
+          <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div>
+              <strong>{{ sale.display_title }}</strong> · {{ sale.reference_code }}<br>
+              <small class="text-muted">{{ sale.coordinator.full_name }} · {{ sale.get_sale_review_status_display }}</small>
+            </div>
+            <div>
+              {% for document in sale.documents.all %}
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'catalog:hod_listing_document' document.id %}">{{ document.title }}</a>
+              {% empty %}<span class="text-danger small">{% trans "No ownership documents provided" %}</span>{% endfor %}
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:coordinator_communication' sale.coordinator_id %}">{% trans "Contact coordinator" %}</a>
+            </div>
+          </div>
+          <form method="post" action="{% url 'catalog:hod_listing_review' sale.id %}" class="mt-2 d-flex gap-2">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-success" name="decision" value="approve">{% trans "Approve for publication" %}</button>
+            <button class="btn btn-sm btn-outline-warning" name="decision" value="request_changes">{% trans "Request clarification" %}</button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
 
   <!-- Listings Table -->
   <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
@@ -67,14 +95,14 @@
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light small">
             <tr>
-              <th>Listing</th>
-              <th>Coordinator</th>
-              <th>Category</th>
-              <th>Quarter / City</th>
-              <th>Price</th>
-              <th>Status</th>
-              <th>Featured</th>
-              <th class="text-end">Actions</th>
+              <th>{% trans "Listing" %}</th>
+              <th>{% trans "Coordinator" %}</th>
+              <th>{% trans "Category" %}</th>
+              <th>{% trans "Quarter / Neighborhood" %} / {% trans "City" %}</th>
+              <th>{% trans "Price" %}</th>
+              <th>{% trans "Status" %}</th>
+              <th>{% trans "Featured" %}</th>
+              <th class="text-end">{% trans "Actions" %}</th>
             </tr>
           </thead>
           <tbody>
@@ -84,7 +112,7 @@
                   <div class="d-flex align-items-center gap-2">
                     <div style="width: 48px; height: 48px; border-radius: 8px; overflow: hidden; background: #e2e8f0; flex-shrink: 0;">
                       {% if item.primary_image %}
-                        <img src="{{ item.primary_image.image.url }}" alt="{{ item.title }}" style="width: 100%; height: 100%; object-fit: cover;">
+                        <img src="{{ item.primary_image.image.url }}" alt="{{ item.display_title }}" style="width: 100%; height: 100%; object-fit: cover;">
                       {% else %}
                         <div class="d-flex align-items-center justify-content-center h-100 text-muted"><i class="bi bi-image"></i></div>
                       {% endif %}
@@ -92,7 +120,7 @@
                     <div>
                       <strong class="d-block small">
                         <a href="{% url 'catalog:listing_detail' item.slug %}" class="text-dark text-decoration-none">
-                          {{ item.title }}
+                          {{ item.display_title }}
                         </a>
                       </strong>
                       <small class="text-muted"><code>{{ item.reference_code }}</code></small>
@@ -103,36 +131,36 @@
                   <strong>{{ item.coordinator.full_name }}</strong><br>
                   <span class="text-muted small">{{ item.coordinator.email }}</span>
                 </td>
-                <td class="small">{{ item.category.name }}</td>
+                <td class="small">{{ item.category.display_name }}</td>
                 <td class="small">{{ item.location.quarter_or_neighborhood }}, {{ item.location.city }}</td>
                 <td class="small fw-bold">{{ item.formatted_price }}</td>
                 <td>
                   {% if item.status == 'AVAILABLE' %}
-                    <span class="badge badge-status-available">Available</span>
+                    <span class="badge badge-status-available">{% trans "Available" %}</span>
                   {% elif item.status == 'RENTED' %}
-                    <span class="badge badge-status-rented">Rented</span>
+                    <span class="badge badge-status-rented">{% trans "Rented" %}</span>
                   {% elif item.status == 'SOLD' %}
-                    <span class="badge badge-status-sold">Sold</span>
+                    <span class="badge badge-status-sold">{% trans "Sold" %}</span>
                   {% elif item.status == 'RESERVED' %}
-                    <span class="badge badge-status-reserved">Reserved</span>
+                    <span class="badge badge-status-reserved">{% trans "Reserved" %}</span>
                   {% else %}
                     <span class="badge bg-secondary">{{ item.get_status_display }}</span>
                   {% endif %}
                 </td>
                 <td>
-                  <a href="{% url 'catalog:hod_listing_feature_toggle' item.id %}" class="btn btn-sm {% if item.is_featured %}btn-warning text-dark{% else %}btn-outline-secondary{% endif %}" title="Toggle Featured on Homepage">
+                  <a href="{% url 'catalog:hod_listing_feature_toggle' item.id %}" class="btn btn-sm {% if item.is_featured %}btn-warning text-dark{% else %}btn-outline-secondary{% endif %}" title="{% trans 'Toggle Featured on Homepage' %}">
                     <i class="bi bi-star{% if item.is_featured %}-fill{% endif %}"></i>
                   </a>
                 </td>
                 <td class="text-end">
                   <div class="btn-group btn-group-sm">
-                    <a href="{% url 'catalog:coordinator_listing_edit' item.id %}" class="btn btn-outline-secondary" title="Moderate / Edit">
+                    <a href="{% url 'catalog:coordinator_listing_edit' item.id %}" class="btn btn-outline-secondary" title="{% trans 'Edit' %}">
                       <i class="bi bi-pencil"></i>
                     </a>
-                    <a href="{% url 'catalog:listing_detail' item.slug %}" class="btn btn-outline-primary" target="_blank" title="View Public Page">
+                    <a href="{% url 'catalog:listing_detail' item.slug %}" class="btn btn-outline-primary" target="_blank" title="{% trans 'View Details' %}">
                       <i class="bi bi-eye"></i>
                     </a>
-                    <a href="{% url 'catalog:coordinator_listing_delete' item.id %}" class="btn btn-outline-danger" title="Remove Listing">
+                    <a href="{% url 'catalog:coordinator_listing_delete' item.id %}" class="btn btn-outline-danger" title="{% trans 'Delete' %}">
                       <i class="bi bi-trash"></i>
                     </a>
                   </div>
@@ -149,13 +177,13 @@
           <ul class="pagination justify-content-center">
             {% if page_obj.has_previous %}
               <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&coordinator={{ selected_coordinator }}&category={{ selected_category }}&status={{ selected_status }}&q={{ selected_q }}">Previous</a>
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&coordinator={{ selected_coordinator }}&category={{ selected_category }}&status={{ selected_status }}&q={{ selected_q }}">{% trans "Previous" %}</a>
               </li>
             {% endif %}
-            <li class="page-item active"><span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+            <li class="page-item active"><span class="page-link">{{ page_obj.number }} {% trans "of" %} {{ page_obj.paginator.num_pages }}</span></li>
             {% if page_obj.has_next %}
               <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.next_page_number }}&coordinator={{ selected_coordinator }}&category={{ selected_category }}&status={{ selected_status }}&q={{ selected_q }}">Next</a>
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}&coordinator={{ selected_coordinator }}&category={{ selected_category }}&status={{ selected_status }}&q={{ selected_q }}">{% trans "Next" %}</a>
               </li>
             {% endif %}
           </ul>
@@ -165,7 +193,7 @@
     {% else %}
       <div class="text-center py-5 text-muted">
         <i class="bi bi-inbox fs-1 mb-2 d-block"></i>
-        <h5>No listings found matching the specified filters</h5>
+        <h5>{% trans "No listings found matching the specified filters" %}</h5>
       </div>
     {% endif %}
   </div>

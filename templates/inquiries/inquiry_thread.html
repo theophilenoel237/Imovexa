@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}Conversation: {{ inquiry.reference_number }} - Imovexa{% endblock %}
+{% block title %}{% trans "Conversation" %}: {{ inquiry.reference_number }} - Imovexa{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -11,29 +12,29 @@
       <div class="d-flex align-items-center gap-2 mb-1">
         <span class="badge bg-secondary"><code>{{ inquiry.reference_number }}</code></span>
         {% if inquiry.status == 'NEW' %}
-          <span class="badge bg-danger">New / Unassigned</span>
+          <span class="badge bg-danger">{% trans "New / Unassigned" %}</span>
         {% elif inquiry.status == 'ASSIGNED' %}
-          <span class="badge bg-info text-dark">Assigned</span>
+          <span class="badge bg-info text-dark">{% trans "Assigned" %}</span>
         {% elif inquiry.status == 'IN_PROGRESS' %}
-          <span class="badge bg-primary">In Progress</span>
+          <span class="badge bg-primary">{% trans "In Progress" %}</span>
         {% elif inquiry.status == 'RESOLVED' %}
-          <span class="badge bg-success">Resolved</span>
+          <span class="badge bg-success">{% trans "Resolved" %}</span>
         {% else %}
           <span class="badge bg-secondary">{{ inquiry.get_status_display }}</span>
         {% endif %}
       </div>
-      <h2 class="fw-bold mb-0">Conversation with {{ inquiry.customer_name }}</h2>
-      <p class="text-muted small mb-0">Regarding: <strong>{{ inquiry.listing.title }}</strong> ({{ inquiry.listing.reference_code }})</p>
+      <h2 class="fw-bold mb-0">{% trans "Conversation with" %} {{ inquiry.customer_name }}</h2>
+      <p class="text-muted small mb-0">{% trans "Regarding" %}: <strong>{{ inquiry.listing.display_title }}</strong> ({{ inquiry.listing.reference_code }})</p>
     </div>
     
     <div>
       {% if user.is_hod %}
         <a href="{% url 'inquiries:hod_inbox' %}" class="btn btn-outline-secondary btn-sm">
-          <i class="bi bi-arrow-left me-1"></i> Back to Central Inbox
+          <i class="bi bi-arrow-left me-1"></i> {% trans "Back to Central Inbox" %}
         </a>
       {% else %}
         <a href="{% url 'inquiries:coordinator_inbox' %}" class="btn btn-outline-secondary btn-sm">
-          <i class="bi bi-arrow-left me-1"></i> Back to My Inquiries
+          <i class="bi bi-arrow-left me-1"></i> {% trans "Back to My Inquiries" %}
         </a>
       {% endif %}
     </div>
@@ -45,12 +46,12 @@
       
       <!-- Thread Messages History -->
       <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-        <h5 class="fw-bold mb-3"><i class="bi bi-chat-left-text me-2 text-primary"></i>Communication Thread</h5>
+        <h5 class="fw-bold mb-3"><i class="bi bi-chat-left-text me-2 text-primary"></i>{% trans "Communication Thread" %}</h5>
 
         <!-- Initial Customer Message -->
         <div class="p-3 bg-light rounded-3 border mb-3">
           <div class="d-flex justify-content-between align-items-center mb-2">
-            <strong class="text-primary"><i class="bi bi-person-circle me-1"></i>{{ inquiry.customer_name }} (Customer)</strong>
+            <strong class="text-primary"><i class="bi bi-person-circle me-1"></i>{{ inquiry.customer_name }} ({% trans "Customer" %})</strong>
             <small class="text-muted">{{ inquiry.created_at|date:"F d, Y H:i" }}</small>
           </div>
           <p class="mb-0 text-dark" style="white-space: pre-line;">{{ inquiry.message }}</p>
@@ -62,11 +63,11 @@
             <div class="d-flex justify-content-between align-items-center mb-1 small">
               <strong>
                 {% if msg.is_internal_note %}
-                  <span class="text-warning"><i class="bi bi-lock-fill me-1"></i>Internal Team Note</span>
+                  <span class="text-warning"><i class="bi bi-lock-fill me-1"></i>{% trans "Internal Team Note" %}</span>
                 {% elif msg.sender %}
                   {{ msg.sender.full_name }} ({{ msg.sender.get_role_display }})
                 {% else %}
-                  Customer
+                  {% trans "Customer" %}
                 {% endif %}
               </strong>
               <span class="text-muted small ms-2">{{ msg.created_at|date:"M d, H:i" }}</span>
@@ -77,7 +78,7 @@
 
         <!-- Reply / Add Note Form -->
         <div class="mt-4 pt-3 border-top">
-          <h6 class="fw-bold mb-2">Record Follow-up Reply or Internal Note</h6>
+          <h6 class="fw-bold mb-2">{% trans "Record Follow-up Reply or Internal Note" %}</h6>
           <form method="post">
             {% csrf_token %}
             <div class="mb-3">
@@ -87,11 +88,11 @@
               <div class="form-check">
                 {{ message_form.is_internal_note }}
                 <label class="form-check-label small text-muted" for="{{ message_form.is_internal_note.id_for_label }}">
-                  Mark as Internal Note (Only visible to HOD and assigned team)
+                  {% trans "Mark as Internal Note (Only visible to HOD and assigned team)" %}
                 </label>
               </div>
               <button type="submit" name="add_message" class="btn btn-primary px-4 fw-bold">
-                <i class="bi bi-send-fill me-1"></i> Post
+                <i class="bi bi-send-fill me-1"></i> {% trans "Post" %}
               </button>
             </div>
           </form>
@@ -106,24 +107,24 @@
 
       <!-- Customer Contact Card -->
       <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-        <h5 class="fw-bold mb-3"><i class="bi bi-person-lines-fill me-2 text-primary"></i>Customer Information</h5>
+        <h5 class="fw-bold mb-3"><i class="bi bi-person-lines-fill me-2 text-primary"></i>{% trans "Customer Information" %}</h5>
         <ul class="list-group list-group-flush small mb-3">
           <li class="list-group-item px-0 d-flex justify-content-between">
-            <span class="text-muted">Name:</span>
+            <span class="text-muted">{% trans "Name" %}:</span>
             <strong>{{ inquiry.customer_name }}</strong>
           </li>
           <li class="list-group-item px-0 d-flex justify-content-between">
-            <span class="text-muted">Phone:</span>
+            <span class="text-muted">{% trans "Phone" %}:</span>
             <strong>{{ inquiry.customer_phone }}</strong>
           </li>
           {% if inquiry.customer_email %}
             <li class="list-group-item px-0 d-flex justify-content-between">
-              <span class="text-muted">Email:</span>
+              <span class="text-muted">{% trans "Email" %}:</span>
               <span>{{ inquiry.customer_email }}</span>
             </li>
           {% endif %}
           <li class="list-group-item px-0 d-flex justify-content-between">
-            <span class="text-muted">Preferred Channel:</span>
+            <span class="text-muted">{% trans "Preferred Channel" %}:</span>
             <span class="badge bg-light text-dark border">{{ inquiry.get_preferred_channel_display }}</span>
           </li>
         </ul>
@@ -131,10 +132,10 @@
         <!-- Direct Contact Actions -->
         <div class="d-grid gap-2">
           <a href="https://wa.me/{{ inquiry.customer_phone|cut:' '|cut:'+' }}" target="_blank" class="btn btn-success btn-sm fw-bold">
-            <i class="bi bi-whatsapp me-1"></i> Open in WhatsApp
+            <i class="bi bi-whatsapp me-1"></i> {% trans "Open in WhatsApp" %}
           </a>
           <a href="tel:{{ inquiry.customer_phone }}" class="btn btn-outline-dark btn-sm">
-            <i class="bi bi-telephone me-1"></i> Call Customer
+            <i class="bi bi-telephone me-1"></i> {% trans "Call Customer" %}
           </a>
         </div>
       </div>
@@ -143,17 +144,17 @@
       {% if appointment %}
         <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
           <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="fw-bold mb-0 text-warning"><i class="bi bi-calendar-check me-2"></i>Visit Request</h5>
+            <h5 class="fw-bold mb-0 text-warning"><i class="bi bi-calendar-check me-2"></i>{% trans "Visit Request" %}</h5>
             <span class="badge {% if appointment.status == 'CONFIRMED' %}bg-success{% elif appointment.status == 'REQUESTED' %}bg-warning text-dark{% elif appointment.status == 'COMPLETED' %}bg-primary{% else %}bg-secondary{% endif %}">
               {{ appointment.get_status_display }}
             </span>
           </div>
 
           <div class="p-3 bg-light rounded-3 mb-3 small">
-            <div><span class="text-muted">Requested Date:</span> <strong>{{ appointment.requested_date }}</strong></div>
-            <div><span class="text-muted">Time Window:</span> <strong>{{ appointment.requested_time }}</strong></div>
+            <div><span class="text-muted">{% trans "Requested Date" %}:</span> <strong>{{ appointment.requested_date }}</strong></div>
+            <div><span class="text-muted">{% trans "Time Window" %}:</span> <strong>{{ appointment.requested_time }}</strong></div>
             {% if appointment.confirmed_date_time %}
-              <div class="mt-2 text-success"><i class="bi bi-check-circle me-1"></i>Confirmed For: <strong>{{ appointment.confirmed_date_time|date:"Y-m-d H:i" }}</strong></div>
+              <div class="mt-2 text-success"><i class="bi bi-check-circle me-1"></i>{% trans "Confirmed For" %}: <strong>{{ appointment.confirmed_date_time|date:"Y-m-d H:i" }}</strong></div>
             {% endif %}
           </div>
 
@@ -161,19 +162,19 @@
           <form method="post">
             {% csrf_token %}
             <div class="mb-2">
-              <label class="form-label small fw-bold text-muted">Update Status</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Update Status" %}</label>
               {{ appointment_form.status }}
             </div>
             <div class="mb-2">
-              <label class="form-label small fw-bold text-muted">Confirmed Date/Time</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Confirmed Date/Time" %}</label>
               {{ appointment_form.confirmed_date_time }}
             </div>
             <div class="mb-3">
-              <label class="form-label small fw-bold text-muted">Visit Notes</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Visit Notes" %}</label>
               {{ appointment_form.staff_notes }}
             </div>
             <button type="submit" name="update_appointment" class="btn btn-outline-primary btn-sm w-100">
-              Save Appointment Status
+              {% trans "Save Appointment Status" %}
             </button>
           </form>
         </div>
@@ -182,45 +183,69 @@
       <!-- HOD Delegation Card -->
       {% if user.is_hod and assign_form %}
         <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-          <h5 class="fw-bold mb-3 text-danger"><i class="bi bi-person-gear me-2"></i>HOD Delegation</h5>
+          <h5 class="fw-bold mb-3 text-danger"><i class="bi bi-person-gear me-2"></i>{% trans "HOD Delegation" %}</h5>
           <form method="post">
             {% csrf_token %}
             <div class="mb-3">
-              <label class="form-label small fw-bold text-muted">Assign Support Staff / Coordinator</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Assign Support Staff / Coordinator" %}</label>
               {{ assign_form.assigned_to }}
             </div>
             <div class="mb-3">
-              <label class="form-label small fw-bold text-muted">Conversation Status</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Conversation Status" %}</label>
               {{ assign_form.status }}
             </div>
             <button type="submit" name="assign_inquiry" class="btn btn-danger btn-sm w-100 fw-bold">
-              Assign Conversation
+              {% trans "Assign Conversation" %}
             </button>
           </form>
+        </div>
+        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+          <h5 class="fw-bold">{% trans "Customer Follow-up" %}</h5>
+          {% if customer_rating and customer_rating.is_submitted %}
+            <p class="mb-0">{% trans "Rating received:" %} <strong>{{ customer_rating.score }}/5</strong></p>
+            {% if customer_rating.feedback %}<p class="small text-muted mt-2">{{ customer_rating.feedback }}</p>{% endif %}
+          {% elif service_complete %}
+            <p class="small text-muted">{% trans "Contact the customer after service completion or send a one-time satisfaction survey." %}</p>
+            <form method="post" class="mb-2">
+              {% csrf_token %}
+              <button class="btn btn-outline-primary btn-sm w-100" type="submit" name="issue_rating">{% trans "Send follow-up survey" %}</button>
+            </form>
+            {% if rating_url %}
+              <div class="p-2 bg-light rounded border small mt-2">
+                <div class="text-muted mb-1">{% trans "One-time rating link:" %}</div>
+                <div class="text-break"><code>{{ rating_url }}</code></div>
+                <a href="https://wa.me/{{ inquiry.customer_phone|cut:' '|cut:'+' }}?text={{ rating_url|urlencode }}" target="_blank" class="btn btn-sm btn-success w-100 mt-2">
+                  <i class="bi bi-whatsapp me-1"></i> {% trans "Send survey via WhatsApp" %}
+                </a>
+              </div>
+            {% endif %}
+          {% else %}
+            <p class="small text-muted">{% trans "Follow-up becomes available when the inquiry or appointment is completed." %}</p>
+          {% endif %}
         </div>
       {% else %}
         <!-- Quick Status Change for Coordinator -->
         <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
-          <h6 class="fw-bold mb-2">Change Conversation Status</h6>
+          <h6 class="fw-bold mb-2">{% trans "Change Conversation Status" %}</h6>
           <form method="post" class="d-flex gap-2">
             {% csrf_token %}
             <select name="status" class="form-select form-select-sm">
-              <option value="IN_PROGRESS" {% if inquiry.status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
-              <option value="RESOLVED" {% if inquiry.status == 'RESOLVED' %}selected{% endif %}>Resolved</option>
-              <option value="CLOSED" {% if inquiry.status == 'CLOSED' %}selected{% endif %}>Closed</option>
+              <option value="IN_PROGRESS" {% if inquiry.status == 'IN_PROGRESS' %}selected{% endif %}>{% trans "In Progress" %}</option>
+              <option value="RESOLVED" {% if inquiry.status == 'RESOLVED' %}selected{% endif %}>{% trans "Resolved" %}</option>
+              <option value="CLOSED" {% if inquiry.status == 'CLOSED' %}selected{% endif %}>{% trans "Closed" %}</option>
             </select>
-            <button type="submit" name="change_status" class="btn btn-sm btn-outline-primary">Update</button>
+            <button type="submit" name="change_status" class="btn btn-sm btn-outline-primary">{% trans "Update" %}</button>
           </form>
         </div>
       {% endif %}
 
       <!-- Target Listing Snapshot Card -->
       <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-        <small class="text-muted fw-bold text-uppercase d-block mb-2">Target Listing</small>
+        <small class="text-muted fw-bold text-uppercase d-block mb-2">{% trans "Target Listing" %}</small>
         <div class="d-flex gap-2 align-items-center">
           <div style="width: 60px; height: 60px; border-radius: 8px; overflow: hidden; background: #e2e8f0; flex-shrink: 0;">
             {% if inquiry.listing.primary_image %}
-              <img src="{{ inquiry.listing.primary_image.image.url }}" alt="{{ inquiry.listing.title }}" style="width: 100%; height: 100%; object-fit: cover;">
+              <img src="{{ inquiry.listing.primary_image.image.url }}" alt="{{ inquiry.listing.display_title }}" style="width: 100%; height: 100%; object-fit: cover;">
             {% else %}
               <div class="d-flex align-items-center justify-content-center h-100 text-muted"><i class="bi bi-image"></i></div>
             {% endif %}
@@ -228,7 +253,7 @@
           <div>
             <strong class="d-block small text-truncate" style="max-width: 190px;">
               <a href="{% url 'catalog:listing_detail' inquiry.listing.slug %}" class="text-dark text-decoration-none" target="_blank">
-                {{ inquiry.listing.title }}
+                {{ inquiry.listing.display_title }}
               </a>
             </strong>
             <small class="text-muted">{{ inquiry.listing.location.quarter_or_neighborhood }}, {{ inquiry.listing.location.city }}</small>

@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}Edit Category: {{ category.name }} - HOD Admin{% endblock %}
+{% block title %}{% trans "Edit Category" %}: {{ category.name }} - {% trans "HOD Admin" %}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -8,38 +9,38 @@
     <div class="col-md-7">
       <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
         <div class="d-flex justify-content-between align-items-center mb-4">
-          <h4 class="fw-bold mb-0">Edit Category: {{ category.name }}</h4>
+          <h4 class="fw-bold mb-0">{% trans "Edit Category" %}: {{ category.name }}</h4>
           <a href="{% url 'catalog:hod_categories' %}" class="btn btn-outline-secondary btn-sm">
-            Cancel
+            {% trans "Cancel" %}
           </a>
         </div>
 
         <form method="post">
           {% csrf_token %}
           <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Category Name *</label>
+            <label class="form-label small fw-bold text-muted">{% trans "Category Name" %} *</label>
             {{ form.name }}
           </div>
           <div class="row g-3 mb-3">
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Classification Type</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Classification Type" %}</label>
               {{ form.category_type }}
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Icon Class</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Icon Class" %}</label>
               {{ form.icon }}
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Description</label>
+            <label class="form-label small fw-bold text-muted">{% trans "Description" %}</label>
             {{ form.description }}
           </div>
           <div class="mb-3 form-check">
             {{ form.is_active }}
-            <label class="form-check-label small" for="{{ form.is_active.id_for_label }}">Active & Visible</label>
+            <label class="form-check-label small" for="{{ form.is_active.id_for_label }}">{% trans "Active & Visible" %}</label>
           </div>
           <button type="submit" class="btn btn-primary w-100 fw-bold">
-            Save Changes
+            {% trans "Save Changes" %}
           </button>
         </form>
       </div>

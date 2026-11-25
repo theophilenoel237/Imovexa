@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}Coordinator Approvals & Governance - HOD Admin{% endblock %}
+{% block title %}{% trans "Coordinator Approvals & Governance" %} - {% trans "HOD Admin" %}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -8,11 +9,11 @@
   <!-- Header -->
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
-      <h2 class="fw-bold mb-1">Coordinator Governance</h2>
-      <p class="text-muted small mb-0">Approve, reject, suspend, or reactivate coordinator registrations</p>
+      <h2 class="fw-bold mb-1">{% trans "Coordinator Governance" %}</h2>
+      <p class="text-muted small mb-0">{% trans "Approve, reject, suspend, or reactivate coordinator registrations" %}</p>
     </div>
     <a href="{% url 'dashboard:hod_dashboard' %}" class="btn btn-outline-secondary btn-sm">
-      <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+      <i class="bi bi-arrow-left me-1"></i> {% trans "Dashboard" %}
     </a>
   </div>
 
@@ -21,27 +22,27 @@
     <ul class="nav nav-pills flex-nowrap overflow-auto py-1">
       <li class="nav-item">
         <a class="nav-link {% if status_filter == 'all' %}active{% endif %}" href="?status=all">
-          All <span class="badge rounded-pill bg-light text-dark ms-1">{{ status_counts.all }}</span>
+          {% trans "All" %} <span class="badge rounded-pill bg-light text-dark ms-1">{{ status_counts.all }}</span>
         </a>
       </li>
       <li class="nav-item">
         <a class="nav-link {% if status_filter == 'pending' %}active bg-danger text-white{% endif %}" href="?status=pending">
-          Pending Approval <span class="badge rounded-pill bg-white text-danger ms-1">{{ status_counts.pending }}</span>
+          {% trans "Pending Approval" %} <span class="badge rounded-pill bg-white text-danger ms-1">{{ status_counts.pending }}</span>
         </a>
       </li>
       <li class="nav-item">
         <a class="nav-link {% if status_filter == 'active' %}active{% endif %}" href="?status=active">
-          Active <span class="badge rounded-pill bg-success ms-1">{{ status_counts.active }}</span>
+          {% trans "Active" %} <span class="badge rounded-pill bg-success ms-1">{{ status_counts.active }}</span>
         </a>
       </li>
       <li class="nav-item">
         <a class="nav-link {% if status_filter == 'suspended' %}active{% endif %}" href="?status=suspended">
-          Suspended <span class="badge rounded-pill bg-warning text-dark ms-1">{{ status_counts.suspended }}</span>
+          {% trans "Suspended" %} <span class="badge rounded-pill bg-warning text-dark ms-1">{{ status_counts.suspended }}</span>
         </a>
       </li>
       <li class="nav-item">
         <a class="nav-link {% if status_filter == 'rejected' %}active{% endif %}" href="?status=rejected">
-          Rejected <span class="badge rounded-pill bg-secondary ms-1">{{ status_counts.rejected }}</span>
+          {% trans "Rejected" %} <span class="badge rounded-pill bg-secondary ms-1">{{ status_counts.rejected }}</span>
         </a>
       </li>
     </ul>
@@ -54,13 +55,13 @@
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light small">
             <tr>
-              <th>Coordinator</th>
-              <th>Contact Info</th>
-              <th>Agency / Company</th>
-              <th>Registered</th>
-              <th>Total Listings</th>
-              <th>Status</th>
-              <th class="text-end">Actions</th>
+              <th>{% trans "Coordinator" %}</th>
+              <th>{% trans "Contact Info" %}</th>
+              <th>{% trans "Agency / Company" %}</th>
+              <th>{% trans "Registered" %}</th>
+              <th>{% trans "Total Listings" %}</th>
+              <th>{% trans "Status" %}</th>
+              <th class="text-end">{% trans "Actions" %}</th>
             </tr>
           </thead>
           <tbody>
@@ -74,6 +75,9 @@
                     <div>
                       <strong class="d-block">{{ c.full_name }}</strong>
                       <small class="text-muted">{{ c.email }}</small>
+                      {% if c.fingerprint_count > 1 %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger ms-1">{% trans "Duplicate IP" %} ({{ c.fingerprint_count }})</span>
+                      {% endif %}
                     </div>
                   </div>
                 </td>
@@ -81,25 +85,25 @@
                   {% if c.phone_number %}<div><i class="bi bi-telephone me-1"></i>{{ c.phone_number }}</div>{% endif %}
                   {% if c.whatsapp_number %}<div><i class="bi bi-whatsapp text-success me-1"></i>{{ c.whatsapp_number }}</div>{% endif %}
                 </td>
-                <td class="small">{{ c.agency_name|default:"Independent" }}</td>
+                <td class="small">{{ c.agency_name|default:_("Independent") }}</td>
                 <td class="small text-muted">{{ c.created_at|date:"M d, Y" }}</td>
                 <td class="small">
-                  <span class="badge bg-light text-dark border">{{ c.total_listings }} listing{{ c.total_listings|pluralize }}</span>
+                  <span class="badge bg-light text-dark border">{{ c.total_listings }} {% trans "listings" %}</span>
                 </td>
                 <td>
                   {% if c.status == 'PENDING' %}
-                    <span class="badge bg-danger">Pending Approval</span>
+                    <span class="badge bg-danger">{% trans "Pending Approval" %}</span>
                   {% elif c.status == 'ACTIVE' %}
-                    <span class="badge bg-success">Active & Approved</span>
+                    <span class="badge bg-success">{% trans "Active & Approved" %}</span>
                   {% elif c.status == 'SUSPENDED' %}
-                    <span class="badge bg-warning text-dark">Suspended</span>
+                    <span class="badge bg-warning text-dark">{% trans "Suspended" %}</span>
                   {% elif c.status == 'REJECTED' %}
-                    <span class="badge bg-secondary">Rejected</span>
+                    <span class="badge bg-secondary">{% trans "Rejected" %}</span>
                   {% endif %}
                 </td>
                 <td class="text-end">
                   <a href="{% url 'accounts:hod_coordinator_detail' c.id %}" class="btn btn-sm {% if c.status == 'PENDING' %}btn-danger{% else %}btn-outline-primary{% endif %} px-3">
-                    Review <i class="bi bi-arrow-right ms-1"></i>
+                    {% trans "Review" %} <i class="bi bi-arrow-right ms-1"></i>
                   </a>
                 </td>
               </tr>
@@ -110,7 +114,7 @@
     {% else %}
       <div class="text-center py-5 text-muted">
         <i class="bi bi-people fs-1 mb-2 d-block"></i>
-        <h5>No coordinators found matching status "{{ status_filter }}"</h5>
+        <h5>{% trans "No coordinators found matching status" %} "{{ status_filter }}"</h5>
       </div>
     {% endif %}
   </div>

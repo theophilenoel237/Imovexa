@@ -3,9 +3,14 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 from django.core.paginator import Paginator
+from django.urls import reverse
+from django.core.mail import send_mail
+from django.conf import settings
+from django.http import HttpResponseGone
+from django.utils.translation import gettext as _
 
-from .models import Inquiry, InquiryMessage, Appointment
-from .forms import InquiryAssignmentForm, InquiryMessageForm, AppointmentUpdateForm
+from .models import Inquiry, InquiryMessage, Appointment, CustomerRating
+from .forms import InquiryAssignmentForm, InquiryMessageForm, AppointmentUpdateForm, CustomerRatingForm
 from apps.accounts.models import CustomUser
 from apps.accounts.permissions import hod_required, staff_or_hod_required
 from apps.core.models import ActivityLog
@@ -193,6 +198,54 @@ def inquiry_thread_view(request, inquiry_id):
                 messages.success(request, f"Visit appointment updated to: {apt.get_status_display()}.")
                 return redirect('inquiries:inquiry_thread', inquiry_id=inquiry.id)
 
+        elif 'issue_rating' in request.POST and request.user.is_hod:
+            service_complete = (
+                inquiry.status in [Inquiry.Status.RESOLVED, Inquiry.Status.CLOSED]
+                or inquiry.listing.status in [inquiry.listing.Status.SOLD, inquiry.listing.Status.RENTED]
+                or (appointment and appointment.status == Appointment.Status.COMPLETED)
+            )
+            if not service_complete:
+                messages.error(request, "A satisfaction survey can only be sent after the inquiry or appointment is completed.")
+            else:
+                agent = (
+                    inquiry.assigned_to
+                    if inquiry.assigned_to and not inquiry.assigned_to.is_hod
+                    else inquiry.listing.coordinator
+                )
+                rating, _ = CustomerRating.objects.get_or_create(
+                    inquiry=inquiry,
+                    defaults={'agent': agent},
+                )
+                if not rating.is_submitted:
+                    rating.agent = agent
+                    rating.save(update_fields=['agent'])
+                    rating_url = request.build_absolute_uri(
+                        reverse('inquiries:customer_rating', kwargs={'token': rating.token})
+                    )
+                    ActivityLog.log(
+                        actor=request.user,
+                        action='CUSTOMER_FOLLOWUP_SENT',
+                        details=f"Administrator issued satisfaction follow-up for inquiry {inquiry.reference_number}.",
+                        request=request,
+                    )
+                    if inquiry.customer_email:
+                        try:
+                            send_mail(
+                                subject=f"How was your Imovexa service? ({inquiry.reference_number})",
+                                message=f"Please rate the agent who assisted you: {rating_url}",
+                                from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', None),
+                                recipient_list=[inquiry.customer_email],
+                                fail_silently=False,
+                            )
+                            messages.success(request, f"Follow-up survey sent to {inquiry.customer_email}. Link: {rating_url}")
+                        except Exception:
+                            messages.warning(request, f"Could not deliver email automatically. Share this follow-up link directly: {rating_url}")
+                    else:
+                        messages.info(request, f"Share this one-time follow-up link with the customer: {rating_url}")
+                else:
+                    messages.warning(request, "This customer has already submitted a rating.")
+            return redirect('inquiries:inquiry_thread', inquiry_id=inquiry.id)
+
         # 4. Quick status change (e.g. mark RESOLVED or CLOSED)
         elif 'change_status' in request.POST:
             new_status = request.POST.get('status')
@@ -204,6 +257,11 @@ def inquiry_thread_view(request, inquiry_id):
 
     # Fetch messages thread
     thread_messages = inquiry.messages.select_related('sender').all()
+    customer_rating = getattr(inquiry, 'customer_rating', None)
+    rating_url = (
+        request.build_absolute_uri(reverse('inquiries:customer_rating', kwargs={'token': customer_rating.token}))
+        if customer_rating and not customer_rating.is_submitted else None
+    )
 
     return render(request, 'inquiries/inquiry_thread.html', {
         'inquiry': inquiry,
@@ -212,4 +270,27 @@ def inquiry_thread_view(request, inquiry_id):
         'message_form': message_form,
         'assign_form': assign_form,
         'appointment_form': appointment_form,
+        'customer_rating': customer_rating,
+        'rating_url': rating_url,
+        'service_complete': (
+            inquiry.status in [Inquiry.Status.RESOLVED, Inquiry.Status.CLOSED]
+            or inquiry.listing.status in [inquiry.listing.Status.SOLD, inquiry.listing.Status.RENTED]
+            or (appointment and appointment.status == Appointment.Status.COMPLETED)
+        ),
     })
+
+
+def customer_rating_view(request, token):
+    rating = get_object_or_404(
+        CustomerRating.objects.select_related('agent', 'inquiry'),
+        token=token,
+    )
+    if rating.is_submitted:
+        return HttpResponseGone(_("This rating link has already been used."))
+    form = CustomerRatingForm(request.POST or None, instance=rating)
+    if request.method == 'POST' and form.is_valid():
+        rating = form.save(commit=False)
+        rating.submitted_at = timezone.now()
+        rating.save(update_fields=['score', 'feedback', 'submitted_at'])
+        return render(request, 'inquiries/customer_rating_submitted.html', {'rating': rating})
+    return render(request, 'inquiries/customer_rating.html', {'form': form, 'rating': rating})

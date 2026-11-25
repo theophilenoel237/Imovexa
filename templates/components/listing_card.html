@@ -1,9 +1,24 @@
-{% load humanize %}
+{% load humanize i18n %}
 <div class="col-lg-4 col-md-6 mb-4">
   <div class="listing-card">
-    <div class="listing-card-img-wrapper">
-      {% if listing.primary_image %}
-        <img src="{{ listing.primary_image.image.url }}" alt="{{ listing.title }}" loading="lazy">
+    <div class="listing-card-img-wrapper position-relative overflow-hidden">
+      {% if listing.images.count > 1 %}
+        <!-- Automated 3-second image carousel -->
+        <div id="card-carousel-{{ listing.id }}" class="carousel slide carousel-fade h-100" data-bs-ride="carousel" data-bs-interval="3000">
+          <div class="carousel-inner h-100">
+            {% for img in listing.images.all %}
+              <div class="carousel-item h-100 {% if forloop.first %}active{% endif %}" data-bs-interval="3000">
+                <img src="{{ img.image.url }}" alt="{{ listing.display_title }}" class="d-block w-100 h-100" style="object-fit: cover;" loading="lazy">
+              </div>
+            {% endfor %}
+          </div>
+          <!-- Multiple Images Badge Indicator -->
+          <span class="position-absolute bottom-0 end-0 badge bg-dark bg-opacity-75 text-white m-2 small rounded-pill z-2">
+            <i class="bi bi-images me-1"></i>{{ listing.images.count }}
+          </span>
+        </div>
+      {% elif listing.primary_image %}
+        <img src="{{ listing.primary_image.image.url }}" alt="{{ listing.display_title }}" loading="lazy">
       {% else %}
         <div class="d-flex align-items-center justify-content-center h-100 bg-secondary-subtle text-muted">
           <i class="bi bi-image fs-1 opacity-50"></i>
@@ -11,24 +26,24 @@
       {% endif %}
 
       <!-- Top Overlay Badges -->
-      <div class="badge-tag-overlay d-flex gap-1 flex-wrap">
+      <div class="badge-tag-overlay d-flex gap-1 flex-wrap z-2">
         <span class="badge {% if listing.listing_type == 'RENT' %}bg-primary{% else %}bg-dark{% endif %} shadow-sm">
           {{ listing.get_listing_type_display }}
         </span>
         <span class="badge bg-secondary shadow-sm">
-          <i class="{{ listing.category.icon }} me-1"></i>{{ listing.subcategory.name }}
+          <i class="{{ listing.category.icon }} me-1"></i>{{ listing.subcategory.display_name }}
         </span>
         {% if listing.status == 'RESERVED' %}
-          <span class="badge badge-status-reserved shadow-sm">Reserved</span>
+          <span class="badge badge-status-reserved shadow-sm">{% trans "Reserved" %}</span>
         {% elif listing.status == 'RENTED' %}
-          <span class="badge badge-status-rented shadow-sm">Rented</span>
+          <span class="badge badge-status-rented shadow-sm">{% trans "Rented" %}</span>
         {% elif listing.status == 'SOLD' %}
-          <span class="badge badge-status-sold shadow-sm">Sold</span>
+          <span class="badge badge-status-sold shadow-sm">{% trans "Sold" %}</span>
         {% endif %}
       </div>
 
       <!-- Price Overlay -->
-      <div class="badge-price-overlay">
+      <div class="badge-price-overlay z-2">
         {{ listing.formatted_price }}
       </div>
     </div>
@@ -45,7 +60,7 @@
 
       <h5 class="fw-bold mb-2">
         <a href="{% url 'catalog:listing_detail' listing.slug %}" class="text-dark text-decoration-none text-truncate d-block">
-          {{ listing.title }}
+          {{ listing.display_title }}
         </a>
       </h5>
 
@@ -59,20 +74,20 @@
         {% elif listing.is_land %}
           <span><i class="bi bi-bounding-box"></i>{{ listing.land_size_sqm|default:"N/A" }} m²</span>
           {% if listing.has_land_title %}
-            <span class="text-success"><i class="bi bi-patch-check-fill"></i>Titre Foncier</span>
+            <span class="text-success"><i class="bi bi-patch-check-fill"></i>{% trans "Land Title" %}</span>
           {% endif %}
         {% else %}
           {% if listing.bedrooms is not None %}
-            <span><i class="bi bi-door-closed"></i>{{ listing.bedrooms }} Ch.</span>
+            <span><i class="bi bi-door-closed"></i>{{ listing.bedrooms }} {% trans "Bedrooms" %}</span>
           {% endif %}
           {% if listing.bathrooms is not None %}
-            <span><i class="bi bi-droplet"></i>{{ listing.bathrooms }} Dch.</span>
+            <span><i class="bi bi-droplet"></i>{{ listing.bathrooms }} {% trans "Bathrooms" %}</span>
           {% endif %}
           {% if listing.surface_area_sqm %}
             <span><i class="bi bi-arrows-fullscreen"></i>{{ listing.surface_area_sqm }} m²</span>
           {% endif %}
           {% if listing.is_furnished %}
-            <span class="text-info"><i class="bi bi-lamp"></i>Meublé</span>
+            <span class="text-info"><i class="bi bi-lamp"></i>{% trans "Furnished" %}</span>
           {% endif %}
         {% endif %}
       </div>
@@ -80,7 +95,7 @@
       <div class="mt-auto pt-2 d-flex align-items-center justify-content-between text-muted small">
         <span>Ref: <code>{{ listing.reference_code }}</code></span>
         <a href="{% url 'catalog:listing_detail' listing.slug %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-          Details <i class="bi bi-arrow-right ms-1"></i>
+          {% trans "Details" %} <i class="bi bi-arrow-right ms-1"></i>
         </a>
       </div>
     </div>

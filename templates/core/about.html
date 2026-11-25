@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}About Imovexa - Location-Based Marketplace{% endblock %}
+{% block title %}{% trans "About Imovexa - Location-Based Marketplace" %}{% endblock %}
 
 {% block content %}
 <div class="container py-5">
@@ -10,49 +11,49 @@
       <!-- Vision Header -->
       <div class="text-center mb-5">
         <span class="badge bg-primary-subtle text-primary border border-primary px-3 py-1 rounded-pill small fw-bold mb-2">
-          Our Vision & Mission
+          {% trans "Our Vision & Mission" %}
         </span>
-        <h2 class="display-6 fw-bold mb-3">Eliminating the Search Burden</h2>
+        <h2 class="display-6 fw-bold mb-3">{% trans "Eliminating the Search Burden" %}</h2>
         <p class="lead text-muted mx-auto" style="max-width: 700px;">
-          Imovexa was born from a simple observation: finding a house for rent or a vehicle for sale shouldn't require walking for hours under the sun from one neighborhood to another asking strangers.
+          {% trans "Imovexa was born from a simple observation: finding a house for rent or a vehicle for sale shouldn't require walking for hours under the sun from one neighborhood to another asking strangers." %}
         </p>
       </div>
 
       <!-- Core Concept Narrative -->
       <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 mb-4 bg-white">
-        <h4 class="fw-bold mb-3 text-primary">The Imovexa Model: Centralized Governance & Independent Coordinators</h4>
+        <h4 class="fw-bold mb-3 text-primary">{% trans "The Imovexa Model: Centralized Governance & Independent Coordinators" %}</h4>
         
         <p class="text-secondary lh-lg">
-          Imagine you are searching for a 3-bedroom house for rent in <strong>Chirak</strong> (Douala). In the past, you would have to travel across town, walk down streets, contact multiple informal middlemen, and waste valuable days.
+          {% blocktrans %}Imagine you are searching for a 3-bedroom house for rent in <strong>Chirak</strong> (Douala). In the past, you would have to travel across town, walk down streets, contact multiple informal middlemen, and waste valuable days.{% endblocktrans %}
         </p>
         <p class="text-secondary lh-lg">
-          With <strong>Imovexa</strong>, you simply open the website on your phone, choose <strong>Chirak</strong> as your target quarter, filter for houses between 50 000 and 100 000 FCFA, and view verified photographs, price specifications, water/electricity details, and exact map directions.
+          {% blocktrans %}With <strong>Imovexa</strong>, you simply open the website on your phone, choose <strong>Chirak</strong> as your target quarter, filter for houses between 50 000 and 100 000 FCFA, and view verified photographs, price specifications, water/electricity details, and exact map directions.{% endblocktrans %}
         </p>
         
         <div class="row g-4 my-4">
           <div class="col-md-4">
             <div class="p-3 border rounded-3 bg-light h-100">
-              <h5 class="fw-bold text-dark"><i class="bi bi-shield-check text-success me-2"></i>Approved Coordinators</h5>
-              <p class="small text-muted mb-0">Every listing coordinator is vetted and approved by our Head of Department (HOD) before receiving publishing rights.</p>
+              <h5 class="fw-bold text-dark"><i class="bi bi-shield-check text-success me-2"></i>{% trans "Approved Coordinators" %}</h5>
+              <p class="small text-muted mb-0">{% trans "Every listing coordinator is vetted and approved by our Head of Department (HOD) before receiving publishing rights." %}</p>
             </div>
           </div>
           <div class="col-md-4">
             <div class="p-3 border rounded-3 bg-light h-100">
-              <h5 class="fw-bold text-dark"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Neighborhood-First</h5>
-              <p class="small text-muted mb-0">Our database focuses on specific quarters, landmarks, and coordinates so you only see what's actually in your target area.</p>
+              <h5 class="fw-bold text-dark"><i class="bi bi-geo-alt-fill text-danger me-2"></i>{% trans "Neighborhood-First" %}</h5>
+              <p class="small text-muted mb-0">{% trans "Our database focuses on specific quarters, landmarks, and coordinates so you only see what's actually in your target area." %}</p>
             </div>
           </div>
           <div class="col-md-4">
             <div class="p-3 border rounded-3 bg-light h-100">
-              <h5 class="fw-bold text-dark"><i class="bi bi-calendar-event text-primary me-2"></i>Organized Visits</h5>
-              <p class="small text-muted mb-0">In-person visits and test drives are arranged through our central inbox and assigned directly to dedicated support staff.</p>
+              <h5 class="fw-bold text-dark"><i class="bi bi-calendar-event text-primary me-2"></i>{% trans "Organized Visits" %}</h5>
+              <p class="small text-muted mb-0">{% trans "In-person visits and test drives are arranged through our central inbox and assigned directly to dedicated support staff." %}</p>
             </div>
           </div>
         </div>
 
-        <h4 class="fw-bold mb-3 text-primary">Strict Roles & Privacy Safeguards</h4>
+        <h4 class="fw-bold mb-3 text-primary">{% trans "Strict Roles & Privacy Safeguards" %}</h4>
         <p class="text-secondary lh-lg mb-0">
-          Our platform enforces strict server-side authorization. Coordinators manage their own listings independently without interference, while our Head of Department oversees quality standards, delegates customer conversations, and ensures client satisfaction across Cameroon.
+          {% trans "Our platform enforces strict server-side authorization. Coordinators manage their own listings independently without interference, while our Head of Department oversees quality standards, delegates customer conversations, and ensures client satisfaction across Cameroon." %}
         </p>
       </div>
 

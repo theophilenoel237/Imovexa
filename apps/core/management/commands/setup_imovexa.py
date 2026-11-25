@@ -15,7 +15,7 @@ class Command(BaseCommand):
 
         # 1. Create HOD Superuser
         hod, created = CustomUser.objects.get_or_create(
-            email='hod@imovexa.cm',
+            email='noelsikati04@gmail.com',
             defaults={
                 'full_name': 'Dr. Paul Nguemo (HOD)',
                 'phone_number': '+237 670 11 22 33',
@@ -28,7 +28,7 @@ class Command(BaseCommand):
             }
         )
         if created:
-            hod.set_password('HodPassword2026!')
+            hod.set_password('chaud a mort')
             hod.save()
             self.stdout.write(self.style.SUCCESS(f"Created HOD account: {hod.email} (Password: HodPassword2026!)"))
         else:
@@ -267,6 +267,7 @@ class Command(BaseCommand):
                 'subcategory': subcats['vehicles:SUV / 4x4'],
                 'location': loc3,
                 'listing_type': Listing.TransactionType.SALE,
+                'sale_review_status': Listing.SaleReviewStatus.APPROVED,
                 'price': 14500000,
                 'currency': 'FCFA',
                 'price_period': Listing.PricePeriod.ONE_TIME,
@@ -305,6 +306,7 @@ class Command(BaseCommand):
                 'subcategory': subcats['land:Residential Plot'],
                 'location': loc4,
                 'listing_type': Listing.TransactionType.SALE,
+                'sale_review_status': Listing.SaleReviewStatus.APPROVED,
                 'price': 12000000,
                 'currency': 'FCFA',
                 'price_period': Listing.PricePeriod.ONE_TIME,

@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}Central Inquiries Inbox - HOD Admin{% endblock %}
+{% block title %}{% trans "Central Inquiries Inbox" %} - HOD{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -8,15 +9,15 @@
   <!-- Header -->
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
-      <h2 class="fw-bold mb-1"><i class="bi bi-inbox-fill text-primary me-2"></i>Central Customer Inbox</h2>
-      <p class="text-muted small mb-0">Monitor and delegate all incoming customer inquiries and appointment requests</p>
+      <h2 class="fw-bold mb-1"><i class="bi bi-inbox-fill text-primary me-2"></i>{% trans "Central Customer Inbox" %}</h2>
+      <p class="text-muted small mb-0">{% trans "Monitor and delegate all incoming customer inquiries and appointment requests" %}</p>
     </div>
     <div class="d-flex gap-2">
       <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fs-6">
-        {{ stats.new_unassigned }} Unassigned
+        {{ stats.new_unassigned }} {% trans "Unassigned" %}
       </span>
       <span class="badge bg-primary px-3 py-2 rounded-pill fs-6">
-        {{ stats.total }} Total Inquiries
+        {{ stats.total }} {% trans "Total Inquiries" %}
       </span>
     </div>
   </div>
@@ -25,21 +26,21 @@
   <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white p-3">
     <form method="get" class="row g-2 align-items-center">
       <div class="col-md-3">
-        <input type="text" name="q" value="{{ selected_q }}" class="form-control form-control-sm" placeholder="Search customer, phone, ref...">
+        <input type="text" name="q" value="{{ selected_q }}" class="form-control form-control-sm" placeholder="{% trans 'Search customer, phone, ref...' %}">
       </div>
       <div class="col-md-3">
         <select name="status" class="form-select form-select-sm">
-          <option value="all">All Statuses</option>
-          <option value="NEW" {% if selected_status == 'NEW' %}selected{% endif %}>New / Unassigned</option>
-          <option value="ASSIGNED" {% if selected_status == 'ASSIGNED' %}selected{% endif %}>Assigned</option>
-          <option value="IN_PROGRESS" {% if selected_status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
-          <option value="RESOLVED" {% if selected_status == 'RESOLVED' %}selected{% endif %}>Resolved</option>
-          <option value="CLOSED" {% if selected_status == 'CLOSED' %}selected{% endif %}>Closed</option>
+          <option value="all">{% trans "All Statuses" %}</option>
+          <option value="NEW" {% if selected_status == 'NEW' %}selected{% endif %}>{% trans "New / Unassigned" %}</option>
+          <option value="ASSIGNED" {% if selected_status == 'ASSIGNED' %}selected{% endif %}>{% trans "Assigned" %}</option>
+          <option value="IN_PROGRESS" {% if selected_status == 'IN_PROGRESS' %}selected{% endif %}>{% trans "In Progress" %}</option>
+          <option value="RESOLVED" {% if selected_status == 'RESOLVED' %}selected{% endif %}>{% trans "Resolved" %}</option>
+          <option value="CLOSED" {% if selected_status == 'CLOSED' %}selected{% endif %}>{% trans "Closed" %}</option>
         </select>
       </div>
       <div class="col-md-3">
         <select name="staff" class="form-select form-select-sm">
-          <option value="">All Team Members</option>
+          <option value="">{% trans "All Team Members" %}</option>
           {% for st in assignable_users %}
             <option value="{{ st.id }}" {% if selected_staff == st.id|stringformat:"s" %}selected{% endif %}>
               {{ st.full_name }} ({{ st.get_role_display }})
@@ -48,9 +49,9 @@
         </select>
       </div>
       <div class="col-md-3 d-flex gap-1">
-        <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
-        <a href="{% url 'inquiries:hod_inbox' %}?unassigned=1" class="btn btn-warning btn-sm text-nowrap">Unassigned Only</a>
-        <a href="{% url 'inquiries:hod_inbox' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        <button type="submit" class="btn btn-primary btn-sm w-100">{% trans "Filter" %}</button>
+        <a href="{% url 'inquiries:hod_inbox' %}?unassigned=1" class="btn btn-warning btn-sm text-nowrap">{% trans "Unassigned Only" %}</a>
+        <a href="{% url 'inquiries:hod_inbox' %}" class="btn btn-outline-secondary btn-sm">{% trans "Reset" %}</a>
       </div>
     </form>
   </div>
@@ -62,13 +63,13 @@
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light small">
             <tr>
-              <th>Reference / Customer</th>
-              <th>Contact Channel</th>
-              <th>Target Property / Vehicle</th>
-              <th>Assigned Staff</th>
-              <th>Status</th>
-              <th>Received</th>
-              <th class="text-end">Action</th>
+              <th>{% trans "Reference / Customer" %}</th>
+              <th>{% trans "Contact Channel" %}</th>
+              <th>{% trans "Listing" %}</th>
+              <th>{% trans "Assigned Staff" %}</th>
+              <th>{% trans "Status" %}</th>
+              <th>{% trans "Received" %}</th>
+              <th class="text-end">{% trans "Action" %}</th>
             </tr>
           </thead>
           <tbody>
@@ -84,7 +85,7 @@
                 </td>
                 <td class="small">
                   <a href="{% url 'catalog:listing_detail' inq.listing.slug %}" class="text-dark fw-semibold text-decoration-none d-block text-truncate" style="max-width: 200px;" target="_blank">
-                    {{ inq.listing.title }}
+                    {{ inq.listing.display_title }}
                   </a>
                   <span class="text-muted small">{{ inq.listing.location.quarter_or_neighborhood }} ({{ inq.listing.reference_code }})</span>
                 </td>
@@ -95,30 +96,30 @@
                     </span>
                   {% else %}
                     <span class="badge bg-danger-subtle text-danger border border-danger">
-                      <i class="bi bi-question-circle me-1"></i>Unassigned
+                      <i class="bi bi-question-circle me-1"></i>{% trans "Unassigned" %}
                     </span>
                   {% endif %}
                 </td>
                 <td>
                   {% if inq.status == 'NEW' %}
-                    <span class="badge bg-danger">New</span>
+                    <span class="badge bg-danger">{% trans "New" %}</span>
                   {% elif inq.status == 'ASSIGNED' %}
-                    <span class="badge bg-info text-dark">Assigned</span>
+                    <span class="badge bg-info text-dark">{% trans "Assigned" %}</span>
                   {% elif inq.status == 'IN_PROGRESS' %}
-                    <span class="badge bg-primary">In Progress</span>
+                    <span class="badge bg-primary">{% trans "In Progress" %}</span>
                   {% elif inq.status == 'RESOLVED' %}
-                    <span class="badge bg-success">Resolved</span>
+                    <span class="badge bg-success">{% trans "Resolved" %}</span>
                   {% else %}
                     <span class="badge bg-secondary">{{ inq.get_status_display }}</span>
                   {% endif %}
                   {% if inq.appointment %}
-                    <span class="badge bg-warning text-dark d-block mt-1"><i class="bi bi-calendar-event me-1"></i>Visit Req.</span>
+                    <span class="badge bg-warning text-dark d-block mt-1"><i class="bi bi-calendar-event me-1"></i>{% trans "Visit Req." %}</span>
                   {% endif %}
                 </td>
-                <td class="small text-muted">{{ inq.created_at|timesince }} ago</td>
+                <td class="small text-muted">{{ inq.created_at|timesince }} {% trans "ago" %}</td>
                 <td class="text-end">
                   <a href="{% url 'inquiries:inquiry_thread' inq.id %}" class="btn btn-sm btn-outline-primary px-3">
-                    View & Delegate <i class="bi bi-arrow-right ms-1"></i>
+                    {% trans "View & Delegate" %} <i class="bi bi-arrow-right ms-1"></i>
                   </a>
                 </td>
               </tr>
@@ -132,11 +133,11 @@
         <nav aria-label="Page navigation" class="mt-4">
           <ul class="pagination justify-content-center">
             {% if page_obj.has_previous %}
-              <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&status={{ selected_status }}&staff={{ selected_staff }}&q={{ selected_q }}">Previous</a></li>
+              <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&status={{ selected_status }}&staff={{ selected_staff }}&q={{ selected_q }}">{% trans "Previous" %}</a></li>
             {% endif %}
-            <li class="page-item active"><span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+            <li class="page-item active"><span class="page-link">{{ page_obj.number }} {% trans "of" %} {{ page_obj.paginator.num_pages }}</span></li>
             {% if page_obj.has_next %}
-              <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&status={{ selected_status }}&staff={{ selected_staff }}&q={{ selected_q }}">Next</a></li>
+              <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&status={{ selected_status }}&staff={{ selected_staff }}&q={{ selected_q }}">{% trans "Next" %}</a></li>
             {% endif %}
           </ul>
         </nav>
@@ -145,7 +146,7 @@
     {% else %}
       <div class="text-center py-5 text-muted">
         <i class="bi bi-envelope-check fs-1 mb-2 d-block"></i>
-        <h5>No customer inquiries found matching filter</h5>
+        <h5>{% trans "No customer inquiries found matching filter" %}</h5>
       </div>
     {% endif %}
   </div>

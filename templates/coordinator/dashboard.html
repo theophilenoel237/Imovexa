@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
-{% load humanize %}
+{% load humanize i18n %}
 
-{% block title %}Coordinator Dashboard - Imovexa{% endblock %}
+{% block title %}{% trans "Dashboard" %} - Imovexa{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -10,23 +10,40 @@
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
       <span class="badge bg-success-subtle text-success border border-success px-3 py-1 rounded-pill small fw-bold">
-        <i class="bi bi-person-check-fill me-1"></i>Approved Coordinator Workspace
+        <i class="bi bi-person-check-fill me-1"></i>{% trans "Approved Platform Coordinator" %}
       </span>
-      <h2 class="fw-bold mt-1 mb-0">Welcome back, {{ user.full_name }}</h2>
-      <p class="text-muted small mb-0">{{ user.agency_name|default:"Independent Property & Vehicle Coordinator" }}</p>
+      <h2 class="fw-bold mt-1 mb-0">{% trans "Welcome back" %}, {{ user.full_name }}</h2>
+      <p class="text-muted small mb-0">{{ user.agency_name|default:"Independent Coordinator" }}</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex align-items-center gap-2">
+      {% if subscription_active %}
       <a href="{% url 'catalog:coordinator_listing_create' %}" class="btn btn-primary d-flex align-items-center gap-1 shadow-sm">
-        <i class="bi bi-plus-circle"></i> Create New Listing
+        <i class="bi bi-plus-circle"></i> {% trans "Add Listing" %}
       </a>
       <a href="{% url 'inquiries:coordinator_inbox' %}" class="btn btn-outline-dark position-relative">
-        <i class="bi bi-chat-dots me-1"></i> Assigned Inquiries
+        <i class="bi bi-chat-dots me-1"></i> {% trans "Central Inquiries Inbox" %}
         {% if active_inquiries_count %}
           <span class="badge bg-danger rounded-pill ms-1">{{ active_inquiries_count }}</span>
         {% endif %}
       </a>
+      {% else %}
+      <a href="{% url 'accounts:subscriptions' %}" class="btn btn-primary">{% trans "Renew subscription" %}</a>
+      {% endif %}
     </div>
   </div>
+
+  <div class="alert {% if subscription_active %}alert-info{% else %}alert-warning{% endif %} d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>{% trans "Plan:" %} <strong>{{ subscription_label }}</strong>
+      {% if subscription_active %} · {{ total_listings }}/{{ listing_limit|default:_("Unlimited") }} {% trans "listings" %}{% if access_ends_at %} · {% trans "Valid until" %} {{ access_ends_at|date:"Y-m-d" }}{% endif %}{% endif %}
+    </span>
+    <div class="d-flex gap-2">
+      <a href="{% url 'accounts:my_communication' %}" class="btn btn-sm btn-outline-primary">{% trans "Message Administrator" %}</a>
+      <a href="{% url 'accounts:subscriptions' %}" class="btn btn-sm btn-outline-dark">{% trans "Manage plan" %}</a>
+    </div>
+  </div>
+  {% if not subscription_active and pending_customer_messages %}
+    <div class="alert alert-secondary">{% blocktrans with count=pending_customer_messages %}You have {{ count }} customer inquiries. Contact details and conversation access are restricted until your plan is renewed.{% endblocktrans %}</div>
+  {% endif %}
 
   <!-- Metric KPI Cards -->
   <div class="row g-3 mb-4">
@@ -34,7 +51,7 @@
       <div class="stat-card">
         <div class="d-flex align-items-center justify-content-between">
           <div>
-            <div class="stat-label">Active Available</div>
+            <div class="stat-label">{% trans "Available Listings" %}</div>
             <div class="stat-value text-success">{{ available_listings }}</div>
           </div>
           <div class="stat-icon bg-success-subtle text-success">
@@ -48,7 +65,7 @@
       <div class="stat-card">
         <div class="d-flex align-items-center justify-content-between">
           <div>
-            <div class="stat-label">Rented / Sold</div>
+            <div class="stat-label">{% trans "Rented" %} / {% trans "Sold" %}</div>
             <div class="stat-value text-primary">{{ rented_listings|add:sold_listings }}</div>
           </div>
           <div class="stat-icon bg-primary-subtle text-primary">
@@ -62,7 +79,7 @@
       <div class="stat-card">
         <div class="d-flex align-items-center justify-content-between">
           <div>
-            <div class="stat-label">Total Views</div>
+            <div class="stat-label">{% trans "Total Views" %}</div>
             <div class="stat-value text-dark">{{ total_views }}</div>
           </div>
           <div class="stat-icon bg-warning-subtle text-warning">
@@ -76,7 +93,7 @@
       <div class="stat-card">
         <div class="d-flex align-items-center justify-content-between">
           <div>
-            <div class="stat-label">Total Listings</div>
+            <div class="stat-label">{% trans "Total Listings" %}</div>
             <div class="stat-value text-secondary">{{ total_listings }}</div>
           </div>
           <div class="stat-icon bg-secondary-subtle text-secondary">
@@ -93,19 +110,20 @@
     <div class="col-lg-8">
       <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
         <div class="d-flex justify-content-between align-items-center mb-3">
-          <h5 class="fw-bold mb-0">My Recent Listings</h5>
-          <a href="{% url 'catalog:coordinator_listings' %}" class="small text-decoration-none">View All ({{ total_listings }})</a>
+          <h5 class="fw-bold mb-0">{% trans "My Listings" %}</h5>
+          <a href="{% url 'catalog:coordinator_listings' %}" class="small text-decoration-none">{% trans "Browse All Listings" %} ({{ total_listings }})</a>
         </div>
 
         <div class="table-responsive">
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light small">
               <tr>
-                <th>Listing</th>
-                <th>Quarter / City</th>
-                <th>Price</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>{% trans "Listing" %}</th>
+                <th>{% trans "Location" %}</th>
+                <th>{% trans "Price" %}</th>
+                <th>{% trans "Status" %}</th>
+                <th>{% trans "Views" %}</th>
+                <th class="text-end">{% trans "Action" %}</th>
               </tr>
             </thead>
             <tbody>
@@ -115,7 +133,7 @@
                     <div class="d-flex align-items-center gap-2">
                       <div style="width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: #e2e8f0; flex-shrink: 0;">
                         {% if item.primary_image %}
-                          <img src="{{ item.primary_image.image.url }}" alt="{{ item.title }}" style="width: 100%; height: 100%; object-fit: cover;">
+                          <img src="{{ item.primary_image.image.url }}" alt="{{ item.display_title }}" style="width: 100%; height: 100%; object-fit: cover;">
                         {% else %}
                           <div class="d-flex align-items-center justify-content-center h-100 text-muted"><i class="bi bi-image"></i></div>
                         {% endif %}
@@ -123,7 +141,7 @@
                       <div>
                         <strong class="d-block text-truncate" style="max-width: 220px;">
                           <a href="{% url 'catalog:listing_detail' item.slug %}" class="text-dark text-decoration-none">
-                            {{ item.title }}
+                            {{ item.display_title }}
                           </a>
                         </strong>
                         <small class="text-muted"><code>{{ item.reference_code }}</code></small>
@@ -134,30 +152,46 @@
                   <td class="small fw-bold text-primary">{{ item.formatted_price }}</td>
                   <td>
                     {% if item.status == 'AVAILABLE' %}
-                      <span class="badge badge-status-available">Available</span>
+                      <span class="badge badge-status-available">{% trans "Available" %}</span>
                     {% elif item.status == 'RENTED' %}
-                      <span class="badge badge-status-rented">Rented</span>
+                      <span class="badge badge-status-rented">{% trans "Rented" %}</span>
                     {% elif item.status == 'SOLD' %}
-                      <span class="badge badge-status-sold">Sold</span>
+                      <span class="badge badge-status-sold">{% trans "Sold" %}</span>
                     {% elif item.status == 'RESERVED' %}
-                      <span class="badge badge-status-reserved">Reserved</span>
+                      <span class="badge badge-status-reserved">{% trans "Reserved" %}</span>
                     {% else %}
                       <span class="badge bg-secondary">{{ item.get_status_display }}</span>
                     {% endif %}
+                    {% if item.listing_type == 'SALE' %}
+                      <div class="mt-1">
+                        {% if item.sale_review_status == 'APPROVED' %}
+                          <span class="badge bg-success-subtle text-success border border-success small">{% trans "Sale Approved" %}</span>
+                        {% elif item.sale_review_status == 'REJECTED' %}
+                          <span class="badge bg-danger-subtle text-danger border border-danger small">{% trans "Clarification Needed" %}</span>
+                        {% else %}
+                          <span class="badge bg-warning-subtle text-dark border border-warning small">{% trans "Pending Sale Review" %}</span>
+                        {% endif %}
+                      </div>
+                    {% endif %}
                   </td>
-                  <td>
-                    <a href="{% url 'catalog:coordinator_listing_edit' item.id %}" class="btn btn-sm btn-outline-secondary" title="Edit">
+                  <td><i class="bi bi-eye me-1"></i>{{ item.views_count }}</td>
+                  <td class="text-end">
+                    {% if subscription_active %}
+                    <a href="{% url 'catalog:coordinator_listing_edit' item.id %}" class="btn btn-sm btn-outline-secondary" title="{% trans 'Edit' %}">
                       <i class="bi bi-pencil"></i>
                     </a>
+                    {% else %}—{% endif %}
                   </td>
                 </tr>
               {% empty %}
                 <tr>
-                  <td colspan="5" class="text-center py-4 text-muted">
-                    You have not published any listings yet.
+                  <td colspan="6" class="text-center py-4 text-muted">
+                    {% trans "You haven't added any listings yet." %}
+                    {% if subscription_active %}
                     <div class="mt-2">
-                      <a href="{% url 'catalog:coordinator_listing_create' %}" class="btn btn-sm btn-primary">Create Your First Listing</a>
+                      <a href="{% url 'catalog:coordinator_listing_create' %}" class="btn btn-sm btn-primary">{% trans "Add Listing" %}</a>
                     </div>
+                    {% endif %}
                   </td>
                 </tr>
               {% endfor %}
@@ -167,36 +201,63 @@
       </div>
     </div>
 
-    <!-- Assigned Inquiries -->
+    <!-- Assigned Inquiries & Interest by Category -->
     <div class="col-lg-4">
-      <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h5 class="fw-bold mb-0">Assigned Inquiries</h5>
-          <a href="{% url 'inquiries:coordinator_inbox' %}" class="small text-decoration-none">View All</a>
-        </div>
-
-        {% if recent_inquiries %}
-          <div class="list-group list-group-flush">
-            {% for inq in recent_inquiries %}
-              <a href="{% url 'inquiries:inquiry_thread' inq.id %}" class="list-group-item list-group-item-action px-0 py-3">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                  <strong class="text-dark small">{{ inq.customer_name }}</strong>
-                  <span class="badge bg-light text-dark border">{{ inq.get_status_display }}</span>
-                </div>
-                <div class="small text-muted text-truncate mb-1">
-                  <i class="bi bi-telephone me-1"></i>{{ inq.customer_phone }}
-                </div>
-                <div class="small text-secondary text-truncate">
-                  "{{ inq.message }}"
-                </div>
-              </a>
+      {% if views_by_category %}
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+          <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart-line me-2 text-primary"></i>{% trans "Views by Listing Category" %}</h5>
+          <ul class="list-group list-group-flush small">
+            {% for cat in views_by_category %}
+              <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                <span>{{ cat.category__name }} <small class="text-muted">({{ cat.listings_count }})</small></span>
+                <strong><i class="bi bi-eye me-1"></i>{{ cat.views|default:0 }}</strong>
+              </li>
             {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        {% if subscription_active %}
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">{% trans "Assigned Customer Inquiries" %}</h5>
+            <a href="{% url 'inquiries:coordinator_inbox' %}" class="small text-decoration-none">{% trans "View Central Inbox" %}</a>
           </div>
+
+          {% if recent_inquiries %}
+            <div class="list-group list-group-flush">
+              {% for inq in recent_inquiries %}
+                <a href="{% url 'inquiries:inquiry_thread' inq.id %}" class="list-group-item list-group-item-action px-0 py-3">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <strong class="text-dark small">{{ inq.customer_name }}</strong>
+                    <span class="badge bg-light text-dark border">{{ inq.get_status_display }}</span>
+                  </div>
+                  <div class="small text-muted text-truncate mb-1">
+                    <i class="bi bi-telephone me-1"></i>{{ inq.customer_phone }}
+                  </div>
+                  <div class="small text-secondary text-truncate">
+                    "{{ inq.message }}"
+                  </div>
+                </a>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-center py-4 text-muted small">
+              <i class="bi bi-inbox fs-2 mb-2 d-block"></i>
+              {% trans "No customer conversations assigned to you matching this filter" %}
+            </div>
+          {% endif %}
         {% else %}
-          <div class="text-center py-4 text-muted small">
-            <i class="bi bi-inbox fs-2 mb-2 d-block"></i>
-            No inquiries assigned to you yet. Inquiries forwarded by the HOD will appear here.
-          </div>
+          <h5 class="fw-bold mb-2">{% trans "Customer Messages" %}</h5>
+          <p class="small text-muted mb-3">
+            {% if pending_customer_messages %}
+              {% blocktrans with count=pending_customer_messages %}You have {{ count }} active customer message(s) on your listings.{% endblocktrans %}
+            {% else %}
+              {% trans "Your trial or paid subscription has ended." %}
+            {% endif %}
+            {% trans "Customer phone numbers and direct contact are hidden until you renew a subscription plan." %}
+          </p>
+          <a href="{% url 'accounts:subscriptions' %}" class="btn btn-primary btn-sm w-100">{% trans "Renew subscription" %}</a>
         {% endif %}
       </div>
     </div>

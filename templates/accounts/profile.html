@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}My Profile - Imovexa{% endblock %}
+{% block title %}{% trans "My Profile" %} - Imovexa{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -9,60 +10,80 @@
       
       <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-          <h2 class="fw-bold mb-1">My Account Profile</h2>
-          <p class="text-muted small mb-0">Role: <strong>{{ user.get_role_display }}</strong> &bull; Status: <span class="badge bg-success">{{ user.get_status_display }}</span></p>
+          <h2 class="fw-bold mb-1">{% trans "My Account Profile" %}</h2>
+          <p class="text-muted small mb-0">{% trans "Role" %}: <strong>{{ user.get_role_display }}</strong> &bull; {% trans "Status" %}: <span class="badge bg-success">{{ user.get_status_display }}</span></p>
         </div>
         <a href="{% url 'dashboard:home' %}" class="btn btn-outline-secondary btn-sm">
-          <i class="bi bi-arrow-left me-1"></i> Dashboard
+          <i class="bi bi-arrow-left me-1"></i> {% trans "Dashboard" %}
         </a>
       </div>
 
       <!-- Update Details Card -->
       <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-        <h5 class="fw-bold mb-3"><i class="bi bi-person-gear me-2 text-primary"></i>Personal & Agency Details</h5>
+        <h5 class="fw-bold mb-3"><i class="bi bi-person-gear me-2 text-primary"></i>{% trans "Personal & Agency Details" %}</h5>
 
         <form method="post" enctype="multipart/form-data">
           {% csrf_token %}
-          <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Full Name *</label>
-            {{ profile_form.full_name }}
+
+          {% if profile_form.non_field_errors %}
+            <div class="alert alert-danger py-2 small mb-3">
+              {{ profile_form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">{% trans "Email Address" %} ({% trans "Account Name / Login" %}) *</label>
+              {{ profile_form.email }}
+              {% if profile_form.email.errors %}<div class="text-danger small mt-1">{{ profile_form.email.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">{% trans "Full Name" %} *</label>
+              {{ profile_form.full_name }}
+              {% if profile_form.full_name.errors %}<div class="text-danger small mt-1">{{ profile_form.full_name.errors }}</div>{% endif %}
+            </div>
           </div>
 
           <div class="row g-3 mb-3">
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Phone Number</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Phone Number" %}</label>
               {{ profile_form.phone_number }}
+              {% if profile_form.phone_number.errors %}<div class="text-danger small mt-1">{{ profile_form.phone_number.errors }}</div>{% endif %}
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">WhatsApp Number</label>
+              <label class="form-label small fw-bold text-muted">{% trans "WhatsApp Number" %}</label>
               {{ profile_form.whatsapp_number }}
+              {% if profile_form.whatsapp_number.errors %}<div class="text-danger small mt-1">{{ profile_form.whatsapp_number.errors }}</div>{% endif %}
             </div>
           </div>
 
           <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Agency / Branch Name</label>
+            <label class="form-label small fw-bold text-muted">{% trans "Agency / Business Name" %}</label>
             {{ profile_form.agency_name }}
+            {% if profile_form.agency_name.errors %}<div class="text-danger small mt-1">{{ profile_form.agency_name.errors }}</div>{% endif %}
           </div>
 
           <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Bio / Professional Background</label>
+            <label class="form-label small fw-bold text-muted">{% trans "Professional Bio" %}</label>
             {{ profile_form.bio }}
+            {% if profile_form.bio.errors %}<div class="text-danger small mt-1">{{ profile_form.bio.errors }}</div>{% endif %}
           </div>
 
           <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Profile Avatar</label>
+            <label class="form-label small fw-bold text-muted">{% trans "Profile Avatar" %}</label>
             {{ profile_form.avatar }}
+            {% if profile_form.avatar.errors %}<div class="text-danger small mt-1">{{ profile_form.avatar.errors }}</div>{% endif %}
           </div>
 
           <button type="submit" name="update_profile" class="btn btn-primary fw-bold px-4">
-            Save Profile Details
+            {% trans "Save Profile Details" %}
           </button>
         </form>
       </div>
 
       <!-- Change Password Card -->
       <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-        <h5 class="fw-bold mb-3"><i class="bi bi-shield-lock me-2 text-danger"></i>Change Account Password</h5>
+        <h5 class="fw-bold mb-3"><i class="bi bi-shield-lock me-2 text-danger"></i>{% trans "Change Account Password" %}</h5>
 
         <form method="post">
           {% csrf_token %}
@@ -74,7 +95,7 @@
             </div>
           {% endfor %}
           <button type="submit" name="change_password" class="btn btn-outline-danger fw-bold px-4">
-            Update Password
+            {% trans "Update Password" %}
           </button>
         </form>
       </div>

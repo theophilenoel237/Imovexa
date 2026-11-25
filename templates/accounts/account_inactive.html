@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}Account Status - Imovexa{% endblock %}
+{% block title %}{% trans "Account Status - Imovexa" %}{% endblock %}
 
 {% block content %}
 <div class="container py-5">
@@ -13,18 +14,18 @@
           </div>
         </div>
 
-        <h3 class="fw-bold mb-2">Account Inactive</h3>
+        <h3 class="fw-bold mb-2">{% trans "Account Inactive" %}</h3>
         <p class="text-muted mb-4">
-          Your coordinator account is currently inactive, suspended, or has been declined by the Head of Department.
+          {% trans "Your coordinator account is currently inactive, suspended, or has been declined by the Head of Department." %}
         </p>
 
         <p class="small text-secondary">
-          If you believe this is in error, please contact customer support or the administrator at <strong>support@imovexa.cm</strong>.
+          {% trans "If you believe this is in error, please contact customer support or the administrator at" %} <strong>support@imovexa.cm</strong>.
         </p>
 
         <div class="mt-4">
           <a href="{% url 'catalog:home' %}" class="btn btn-outline-primary px-4">
-            Return to Marketplace
+            {% trans "Return to Marketplace" %}
           </a>
         </div>
       </div>

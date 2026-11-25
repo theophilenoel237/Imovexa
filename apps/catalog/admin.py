@@ -1,10 +1,15 @@
 from django.contrib import admin
-from .models import Category, SubCategory, Location, Listing, ListingImage
+from .models import Category, SubCategory, Location, Listing, ListingImage, ListingDocument
 
 
 class ListingImageInline(admin.TabularInline):
     model = ListingImage
     extra = 1
+
+
+class ListingDocumentInline(admin.TabularInline):
+    model = ListingDocument
+    extra = 0
 
 
 @admin.register(Category)
@@ -32,10 +37,10 @@ class LocationAdmin(admin.ModelAdmin):
 
 @admin.register(Listing)
 class ListingAdmin(admin.ModelAdmin):
-    list_display = ('reference_code', 'title', 'coordinator', 'category', 'subcategory', 'price', 'listing_type', 'status', 'is_featured', 'created_at')
-    list_filter = ('status', 'listing_type', 'is_featured', 'category', 'location__city')
+    list_display = ('reference_code', 'title', 'coordinator', 'category', 'subcategory', 'price', 'listing_type', 'status', 'sale_review_status', 'is_featured', 'created_at')
+    list_filter = ('status', 'listing_type', 'sale_review_status', 'is_featured', 'category', 'location__city')
     search_fields = ('title', 'reference_code', 'description', 'location__quarter_or_neighborhood')
-    inlines = [ListingImageInline]
+    inlines = [ListingImageInline, ListingDocumentInline]
     readonly_fields = ('reference_code', 'views_count', 'created_at', 'updated_at', 'published_at')
 
 
@@ -43,3 +48,9 @@ class ListingAdmin(admin.ModelAdmin):
 class ListingImageAdmin(admin.ModelAdmin):
     list_display = ('listing', 'caption', 'is_primary', 'sort_order', 'created_at')
     list_filter = ('is_primary',)
+
+
+@admin.register(ListingDocument)
+class ListingDocumentAdmin(admin.ModelAdmin):
+    list_display = ('title', 'listing', 'uploaded_at')
+    search_fields = ('title', 'listing__reference_code', 'listing__title')

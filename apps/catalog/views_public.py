@@ -10,6 +10,13 @@ from apps.inquiries.models import Inquiry, Appointment
 from apps.core.models import ActivityLog
 
 
+PUBLIC_LISTING_FILTER = (
+    Q(status__in=[Listing.Status.AVAILABLE, Listing.Status.RESERVED]) &
+    (~Q(listing_type=Listing.TransactionType.SALE) |
+     Q(sale_review_status=Listing.SaleReviewStatus.APPROVED))
+)
+
+
 def home_view(request):
     """
     Public homepage:
@@ -20,11 +27,13 @@ def home_view(request):
     - Platform metrics.
     """
     featured_listings = Listing.objects.filter(
+        PUBLIC_LISTING_FILTER,
         status=Listing.Status.AVAILABLE,
         is_featured=True
     ).select_related('category', 'subcategory', 'location', 'coordinator').prefetch_related('images')[:6]
 
     recent_listings = Listing.objects.filter(
+        PUBLIC_LISTING_FILTER,
         status=Listing.Status.AVAILABLE
     ).select_related('category', 'subcategory', 'location', 'coordinator').prefetch_related('images')[:9]
 
@@ -32,13 +41,13 @@ def home_view(request):
 
     # Popular quarters / neighborhoods with available listings count
     popular_quarters = [
-        {'name': 'Chirak', 'city': 'Douala', 'count': Listing.objects.filter(status=Listing.Status.AVAILABLE, location__quarter_or_neighborhood__icontains='Chirak').count()},
-        {'name': 'Bonapriso', 'city': 'Douala', 'count': Listing.objects.filter(status=Listing.Status.AVAILABLE, location__quarter_or_neighborhood__icontains='Bonapriso').count()},
-        {'name': 'Akwa', 'city': 'Douala', 'count': Listing.objects.filter(status=Listing.Status.AVAILABLE, location__quarter_or_neighborhood__icontains='Akwa').count()},
-        {'name': 'Bastos', 'city': 'Yaoundé', 'count': Listing.objects.filter(status=Listing.Status.AVAILABLE, location__quarter_or_neighborhood__icontains='Bastos').count()},
+        {'name': 'Chirak', 'city': 'Douala', 'count': Listing.objects.filter(PUBLIC_LISTING_FILTER, status=Listing.Status.AVAILABLE, location__quarter_or_neighborhood__icontains='Chirak').count()},
+        {'name': 'Bonapriso', 'city': 'Douala', 'count': Listing.objects.filter(PUBLIC_LISTING_FILTER, status=Listing.Status.AVAILABLE, location__quarter_or_neighborhood__icontains='Bonapriso').count()},
+        {'name': 'Akwa', 'city': 'Douala', 'count': Listing.objects.filter(PUBLIC_LISTING_FILTER, status=Listing.Status.AVAILABLE, location__quarter_or_neighborhood__icontains='Akwa').count()},
+        {'name': 'Bastos', 'city': 'Yaoundé', 'count': Listing.objects.filter(PUBLIC_LISTING_FILTER, status=Listing.Status.AVAILABLE, location__quarter_or_neighborhood__icontains='Bastos').count()},
     ]
 
-    total_available_properties = Listing.objects.filter(status=Listing.Status.AVAILABLE).count()
+    total_available_properties = Listing.objects.filter(PUBLIC_LISTING_FILTER, status=Listing.Status.AVAILABLE).count()
 
     return render(request, 'public/home.html', {
         'featured_listings': featured_listings,
@@ -49,15 +58,85 @@ def home_view(request):
     })
 
 
+BILINGUAL_KEYWORD_MAP = {
+    # French -> English synonyms & related concepts
+    'maison': ['house', 'villa', 'residential'],
+    'maisons': ['house', 'villa', 'residential'],
+    'chambre': ['bedroom', 'room', 'chambres'],
+    'chambres': ['bedroom', 'bedrooms', 'room'],
+    'douche': ['bathroom', 'bathrooms'],
+    'douches': ['bathroom', 'bathrooms'],
+    'salon': ['living room', 'living'],
+    'salons': ['living room', 'living'],
+    'appartement': ['apartment', 'flat', 'studio'],
+    'appartements': ['apartment', 'flat', 'studio'],
+    'terrain': ['land', 'plot', 'titled'],
+    'terrains': ['land', 'plot', 'titled'],
+    'parcelle': ['plot', 'land'],
+    'parcelles': ['plot', 'land'],
+    'titre': ['title', 'titled', 'foncier'],
+    'titré': ['titled', 'title', 'foncier'],
+    'titree': ['titled', 'title'],
+    'titrée': ['titled', 'title'],
+    'voiture': ['car', 'vehicle', 'auto', 'toyota', 'rav4', 'suv'],
+    'voitures': ['car', 'vehicle', 'auto', 'toyota', 'rav4', 'suv'],
+    'vehicule': ['vehicle', 'car', 'auto'],
+    'véhicule': ['vehicle', 'car', 'auto'],
+    'véhicules': ['vehicle', 'car', 'auto'],
+    'vehicules': ['vehicle', 'car', 'auto'],
+    'auto': ['automobile', 'car', 'vehicle'],
+    'automatique': ['automatic'],
+    'manuelle': ['manual'],
+    'essence': ['petrol'],
+    'gasoil': ['diesel'],
+    'louer': ['rent', 'for rent'],
+    'location': ['rent', 'for rent'],
+    'vendre': ['sale', 'for sale'],
+    'vente': ['sale', 'for sale'],
+    'meuble': ['furnished'],
+    'meublé': ['furnished'],
+    'meublee': ['furnished'],
+    'meublée': ['furnished'],
+    'bureau': ['office'],
+    'bureaux': ['office'],
+    'boutique': ['shop'],
+    'magasin': ['shop', 'store'],
+    'entrepot': ['warehouse'],
+    'entrepôt': ['warehouse'],
+    'forage': ['borehole', 'water'],
+    'parking': ['garage', 'parking'],
+
+    # English -> French synonyms
+    'house': ['maison', 'villa'],
+    'houses': ['maisons', 'villas'],
+    'apartment': ['appartement', 'studio'],
+    'apartments': ['appartements', 'studios'],
+    'bedroom': ['chambre', 'chambres'],
+    'bedrooms': ['chambres', 'chambre'],
+    'car': ['voiture', 'véhicule', 'auto'],
+    'cars': ['voitures', 'véhicules', 'autos'],
+    'vehicle': ['véhicule', 'voiture'],
+    'vehicles': ['véhicules', 'voitures'],
+    'land': ['terrain', 'parcelle'],
+    'plot': ['parcelle', 'terrain'],
+    'plots': ['parcelles', 'terrains'],
+    'rent': ['louer', 'location'],
+    'sale': ['vente', 'vendre'],
+    'furnished': ['meublé', 'meuble'],
+    'commercial': ['commercial', 'boutique', 'bureau'],
+}
+
+
 def search_view(request):
     """
     Public search and filtering engine.
     Supports location-based search (Quarter like Chirak, City, Landmark),
     Category, Type (Rent/Sale), Price bounds, Bedrooms, and Ordering.
+    Supports full bilingual English and French keywords seamlessly.
     """
     # Base queryset: only publicly visible listings (AVAILABLE or RESERVED)
     queryset = Listing.objects.filter(
-        status__in=[Listing.Status.AVAILABLE, Listing.Status.RESERVED]
+        PUBLIC_LISTING_FILTER
     ).select_related('category', 'subcategory', 'location', 'coordinator').prefetch_related('images')
 
     # Get query params
@@ -72,18 +151,50 @@ def search_view(request):
     bedrooms = request.GET.get('bedrooms', '').strip()
     sort_by = request.GET.get('sort', 'newest').strip()
 
-    # Apply filters
+    # Apply bilingual query filter
     if q:
-        queryset = queryset.filter(
+        query_filter = (
             Q(title__icontains=q) |
+            Q(title_fr__icontains=q) |
             Q(description__icontains=q) |
+            Q(description_fr__icontains=q) |
             Q(reference_code__icontains=q) |
+            Q(category__name__icontains=q) |
+            Q(category__name_fr__icontains=q) |
+            Q(subcategory__name__icontains=q) |
+            Q(subcategory__name_fr__icontains=q) |
             Q(vehicle_make__icontains=q) |
             Q(vehicle_model__icontains=q) |
             Q(location__quarter_or_neighborhood__icontains=q) |
             Q(location__nearby_landmark__icontains=q) |
             Q(location__city__icontains=q)
         )
+        # Expand synonyms and transaction types for words in the query
+        words = q.lower().split()
+        for w in words:
+            if w in ['vente', 'vendre', 'sale']:
+                query_filter |= Q(listing_type='SALE')
+            elif w in ['location', 'louer', 'rent']:
+                query_filter |= Q(listing_type='RENT')
+
+            synonyms = BILINGUAL_KEYWORD_MAP.get(w, [])
+            for syn in synonyms:
+                if syn in ['sale', 'for sale']:
+                    query_filter |= Q(listing_type='SALE')
+                elif syn in ['rent', 'for rent']:
+                    query_filter |= Q(listing_type='RENT')
+
+                query_filter |= (
+                    Q(title__icontains=syn) |
+                    Q(title_fr__icontains=syn) |
+                    Q(description__icontains=syn) |
+                    Q(description_fr__icontains=syn) |
+                    Q(category__name__icontains=syn) |
+                    Q(category__name_fr__icontains=syn) |
+                    Q(subcategory__name__icontains=syn) |
+                    Q(subcategory__name_fr__icontains=syn)
+                )
+        queryset = queryset.filter(query_filter)
 
     if location_query:
         queryset = queryset.filter(
@@ -167,24 +278,33 @@ def listing_detail_view(request, slug):
     - Handles direct customer inquiry and visit appointment request.
     """
     # Allow coordinators to preview their own drafts or allow public to view available/reserved
-    if request.user.is_authenticated and (request.user.is_hod or request.user.is_coordinator):
+    if request.user.is_authenticated and request.user.is_hod:
         listing = get_object_or_404(
             Listing.objects.select_related('category', 'subcategory', 'location', 'coordinator').prefetch_related('images'),
             slug=slug
         )
+    elif request.user.is_authenticated and request.user.is_coordinator:
+        listing = get_object_or_404(
+            Listing.objects.filter(Q(coordinator=request.user) | PUBLIC_LISTING_FILTER)
+            .select_related('category', 'subcategory', 'location', 'coordinator').prefetch_related('images'),
+            slug=slug
+        )
     else:
         listing = get_object_or_404(
-            Listing.objects.filter(status__in=[Listing.Status.AVAILABLE, Listing.Status.RESERVED])
+            Listing.objects.filter(PUBLIC_LISTING_FILTER)
             .select_related('category', 'subcategory', 'location', 'coordinator').prefetch_related('images'),
             slug=slug
         )
 
-    # Increment view counter (avoid bot inflation if desired, basic increment)
-    Listing.objects.filter(id=listing.id).update(views_count=F('views_count') + 1)
-    listing.refresh_from_db(fields=['views_count'])
+    if request.method == 'GET' and listing.coordinator_id != request.user.id and not (
+        request.user.is_authenticated and request.user.is_hod
+    ):
+        Listing.objects.filter(id=listing.id).update(views_count=F('views_count') + 1)
+        listing.refresh_from_db(fields=['views_count'])
 
     # Similar listings in the same location / category
     similar_listings = Listing.objects.filter(
+        PUBLIC_LISTING_FILTER,
         status=Listing.Status.AVAILABLE,
         category=listing.category
     ).exclude(id=listing.id).select_related('location')[:3]

@@ -20,6 +20,8 @@ urlpatterns = [
     # HOD listing oversight and categories
     path('hod/listings/', views_hod.hod_all_listings_view, name='hod_all_listings'),
     path('hod/listings/<int:listing_id>/feature/', views_hod.hod_listing_toggle_featured_view, name='hod_listing_feature_toggle'),
+    path('hod/listings/<int:listing_id>/review/', views_hod.hod_listing_review_view, name='hod_listing_review'),
+    path('hod/documents/<int:document_id>/', views_hod.hod_listing_document_view, name='hod_listing_document'),
     path('hod/categories/', views_hod.hod_categories_list_view, name='hod_categories'),
     path('hod/categories/<int:category_id>/edit/', views_hod.hod_category_edit_view, name='hod_category_edit'),
 ]

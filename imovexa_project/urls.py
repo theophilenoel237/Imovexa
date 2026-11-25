@@ -17,6 +17,9 @@ urlpatterns = [
     path('inquiries/', include('apps.inquiries.urls')),
     path('dashboard/', include('apps.dashboard.urls')),
     path('info/', include('apps.core.urls')),
+
+    # Internationalization language switcher
+    path('i18n/', include('django.conf.urls.i18n')),
 ]
 
 if settings.DEBUG:

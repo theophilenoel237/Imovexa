@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}{{ action_title }} - Coordinator Workspace{% endblock %}
+{% block title %}{{ action_title }} - {% trans "Coordinator Workspace" %}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -9,11 +10,13 @@
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
       <h2 class="fw-bold mb-1">{{ action_title }}</h2>
-      <p class="text-muted small mb-0">Fill in accurate property or vehicle details, location, and photos</p>
+      <p class="text-muted small mb-0">{% trans "Fill in accurate property or vehicle details, location, and photos" %}</p>
     </div>
-    <a href="{% url 'catalog:coordinator_listings' %}" class="btn btn-outline-secondary btn-sm">
-      <i class="bi bi-arrow-left me-1"></i> Back to My Listings
-    </a>
+    <div>
+      <a href="{% url 'catalog:coordinator_listings' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> {% trans "My Listings" %}
+      </a>
+    </div>
   </div>
 
   <form method="post" enctype="multipart/form-data">
@@ -25,22 +28,29 @@
 
         <!-- 1. Core Listing Details -->
         <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-          <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-info-circle me-2"></i>General Information</h5>
+          <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-info-circle me-2"></i>{% trans "General Information" %}</h5>
 
-          <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Listing Title *</label>
-            {{ listing_form.title }}
-            {% if listing_form.title.errors %}<div class="text-danger small">{{ listing_form.title.errors }}</div>{% endif %}
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">{% trans "Listing Title (English)" %} *</label>
+              {{ listing_form.title }}
+              {% if listing_form.title.errors %}<div class="text-danger small">{{ listing_form.title.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">{% trans "Listing Title (French)" %} <span class="badge bg-light text-muted">{% trans "Optional" %}</span></label>
+              {{ listing_form.title_fr }}
+              {% if listing_form.title_fr.errors %}<div class="text-danger small">{{ listing_form.title_fr.errors }}</div>{% endif %}
+            </div>
           </div>
 
           <div class="row g-3 mb-3">
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Category *</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Category" %} *</label>
               {{ listing_form.category }}
               {% if listing_form.category.errors %}<div class="text-danger small">{{ listing_form.category.errors }}</div>{% endif %}
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Subcategory *</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Subcategory" %} *</label>
               {{ listing_form.subcategory }}
               {% if listing_form.subcategory.errors %}<div class="text-danger small">{{ listing_form.subcategory.errors }}</div>{% endif %}
             </div>
@@ -48,27 +58,27 @@
 
           <div class="row g-3 mb-3">
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-muted">Transaction Type *</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Transaction Type" %} *</label>
               {{ listing_form.listing_type }}
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-muted">Price *</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Price" %} *</label>
               {{ listing_form.price }}
               {% if listing_form.price.errors %}<div class="text-danger small">{{ listing_form.price.errors }}</div>{% endif %}
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-muted">Price Period</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Period" %}</label>
               {{ listing_form.price_period }}
             </div>
           </div>
 
           <div class="row g-3 mb-3">
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Currency</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Currency" %}</label>
               {{ listing_form.currency }}
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Listing Status *</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Status" %} *</label>
               {{ listing_form.status }}
             </div>
           </div>
@@ -76,66 +86,73 @@
           <div class="mb-3 form-check">
             {{ listing_form.is_price_negotiable }}
             <label class="form-check-label small fw-semibold text-muted" for="{{ listing_form.is_price_negotiable.id_for_label }}">
-              Price is negotiable with prospective clients
+              {% trans "Price is negotiable" %}
             </label>
           </div>
 
-          <div class="mb-2">
-            <label class="form-label small fw-bold text-muted">Detailed Description *</label>
-            {{ listing_form.description }}
-            {% if listing_form.description.errors %}<div class="text-danger small">{{ listing_form.description.errors }}</div>{% endif %}
+          <div class="row g-3 mb-2">
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">{% trans "Description (English)" %} *</label>
+              {{ listing_form.description }}
+              {% if listing_form.description.errors %}<div class="text-danger small">{{ listing_form.description.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">{% trans "Description (French)" %} <span class="badge bg-light text-muted">{% trans "Optional" %}</span></label>
+              {{ listing_form.description_fr }}
+              {% if listing_form.description_fr.errors %}<div class="text-danger small">{{ listing_form.description_fr.errors }}</div>{% endif %}
+            </div>
           </div>
         </div>
 
         <!-- 2. Dynamic Category Specifics -->
         <!-- Residential Property Specs Section -->
         <div id="property-specs-section" class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-          <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-house me-2"></i>Property Specifications</h5>
+          <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-house me-2"></i>{% trans "Property Specifications" %}</h5>
           <div class="row g-3 mb-3">
             <div class="col-md-3 col-6">
-              <label class="form-label small fw-bold text-muted">Bedrooms</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Bedrooms" %}</label>
               {{ listing_form.bedrooms }}
             </div>
             <div class="col-md-3 col-6">
-              <label class="form-label small fw-bold text-muted">Bathrooms</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Bathrooms" %}</label>
               {{ listing_form.bathrooms }}
             </div>
             <div class="col-md-3 col-6">
-              <label class="form-label small fw-bold text-muted">Living Rooms</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Living Rooms" %}</label>
               {{ listing_form.living_rooms }}
             </div>
             <div class="col-md-3 col-6">
-              <label class="form-label small fw-bold text-muted">Surface Area (m²)</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Surface Area (m²)" %}</label>
               {{ listing_form.surface_area_sqm }}
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Kitchen Facilities</label>
+            <label class="form-label small fw-bold text-muted">{% trans "Kitchen Facilities" %}</label>
             {{ listing_form.kitchen_type }}
           </div>
           <div class="row g-2 pt-2 border-top">
             <div class="col-md-6">
               <div class="form-check">
                 {{ listing_form.has_water_borehole }}
-                <label class="form-check-label small" for="{{ listing_form.has_water_borehole.id_for_label }}">Water Borehole / Forage d'eau</label>
+                <label class="form-check-label small" for="{{ listing_form.has_water_borehole.id_for_label }}">{% trans "Water Borehole" %}</label>
               </div>
             </div>
             <div class="col-md-6">
               <div class="form-check">
                 {{ listing_form.has_electricity_meter }}
-                <label class="form-check-label small" for="{{ listing_form.has_electricity_meter.id_for_label }}">Dedicated Electricity Meter</label>
+                <label class="form-check-label small" for="{{ listing_form.has_electricity_meter.id_for_label }}">{% trans "Dedicated Electricity Meter" %}</label>
               </div>
             </div>
             <div class="col-md-6">
               <div class="form-check">
                 {{ listing_form.has_parking }}
-                <label class="form-check-label small" for="{{ listing_form.has_parking.id_for_label }}">Parking / Garage Space</label>
+                <label class="form-check-label small" for="{{ listing_form.has_parking.id_for_label }}">{% trans "Parking / Garage Space" %}</label>
               </div>
             </div>
             <div class="col-md-6">
               <div class="form-check">
                 {{ listing_form.is_furnished }}
-                <label class="form-check-label small" for="{{ listing_form.is_furnished.id_for_label }}">Furnished (Meublé)</label>
+                <label class="form-check-label small" for="{{ listing_form.is_furnished.id_for_label }}">{% trans "Furnished" %}</label>
               </div>
             </div>
           </div>
@@ -143,105 +160,105 @@
 
         <!-- Vehicle Specs Section -->
         <div id="vehicle-specs-section" class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white" style="display: none;">
-          <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-car-front me-2"></i>Vehicle Specifications</h5>
+          <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-car-front me-2"></i>{% trans "Vehicle Specifications" %}</h5>
           <div class="row g-3 mb-3">
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-muted">Make / Brand</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Make / Brand" %}</label>
               {{ listing_form.vehicle_make }}
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-muted">Model</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Model" %}</label>
               {{ listing_form.vehicle_model }}
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-muted">Year</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Year" %}</label>
               {{ listing_form.vehicle_year }}
             </div>
           </div>
           <div class="row g-3 mb-3">
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-muted">Mileage (km)</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Mileage (km)" %}</label>
               {{ listing_form.mileage_km }}
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-muted">Transmission</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Transmission" %}</label>
               {{ listing_form.transmission }}
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-muted">Fuel Type</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Fuel Type" %}</label>
               {{ listing_form.fuel_type }}
             </div>
           </div>
           <div>
-            <label class="form-label small fw-bold text-muted">Color</label>
+            <label class="form-label small fw-bold text-muted">{% trans "Color" %}</label>
             {{ listing_form.vehicle_color }}
           </div>
         </div>
 
         <!-- Land Specs Section -->
         <div id="land-specs-section" class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white" style="display: none;">
-          <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-bounding-box me-2"></i>Land Specifications</h5>
+          <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-bounding-box me-2"></i>{% trans "Land Specifications" %}</h5>
           <div class="row g-3 mb-3">
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Land Area (m²)</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Land Area (m²)" %}</label>
               {{ listing_form.land_size_sqm }}
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Zoning / Usage Type</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Zoning / Usage Type" %}</label>
               {{ listing_form.zoning_type }}
             </div>
           </div>
           <div class="form-check">
             {{ listing_form.has_land_title }}
-            <label class="form-check-label small" for="{{ listing_form.has_land_title.id_for_label }}">Land Title Available (Titre Foncier disponible)</label>
+            <label class="form-check-label small" for="{{ listing_form.has_land_title.id_for_label }}">{% trans "Land Title Available" %}</label>
           </div>
         </div>
 
         <!-- 3. Precise Location System -->
         <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-          <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-geo-alt me-2"></i>Precise Location & Neighborhood</h5>
+          <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-geo-alt me-2"></i>{% trans "Precise Location & Neighborhood" %}</h5>
 
           <div class="row g-3 mb-3">
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-muted">Country *</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Country" %} *</label>
               {{ location_form.country }}
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-muted">Region / State *</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Region / State" %} *</label>
               {{ location_form.region_or_state }}
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-muted">City / Town *</label>
+              <label class="form-label small fw-bold text-muted">{% trans "City" %} *</label>
               {{ location_form.city }}
             </div>
           </div>
 
           <div class="row g-3 mb-3">
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-danger">Quarter / Neighborhood * (e.g. Chirak)</label>
+              <label class="form-label small fw-bold text-danger">{% trans "Quarter / Neighborhood" %} * (e.g. Chirak)</label>
               {{ location_form.quarter_or_neighborhood }}
               {% if location_form.quarter_or_neighborhood.errors %}
                 <div class="text-danger small">{{ location_form.quarter_or_neighborhood.errors }}</div>
               {% endif %}
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Nearby Landmark / Directions</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Nearby Landmark / Directions" %}</label>
               {{ location_form.nearby_landmark }}
             </div>
           </div>
 
           <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Street Address (Optional)</label>
+            <label class="form-label small fw-bold text-muted">{% trans "Street Address" %} ({% trans "Optional" %})</label>
             {{ location_form.street_address }}
           </div>
 
           <div class="row g-3 mb-3">
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Latitude (Optional)</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Latitude" %} ({% trans "Optional" %})</label>
               {{ location_form.latitude }}
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">Longitude (Optional)</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Longitude" %} ({% trans "Optional" %})</label>
               {{ location_form.longitude }}
             </div>
           </div>
@@ -249,7 +266,7 @@
           <div class="form-check">
             {{ location_form.is_exact_address_hidden }}
             <label class="form-check-label small text-muted" for="{{ location_form.is_exact_address_hidden.id_for_label }}">
-              Hide exact street address on public listing (only show quarter & landmark until visit confirmation)
+              {% trans "Hide exact street address on public listing (only show quarter & landmark until visit confirmation)" %}
             </label>
           </div>
         </div>
@@ -262,25 +279,25 @@
           
           <!-- Upload Photos Card -->
           <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-            <h5 class="fw-bold mb-2 text-primary"><i class="bi bi-images me-2"></i>Photographs</h5>
-            <p class="text-muted small mb-3">Upload clear photos of the property, interior, exterior, or vehicle</p>
+            <h5 class="fw-bold mb-2 text-primary"><i class="bi bi-images me-2"></i>{% trans "Photographs" %}</h5>
+            <p class="text-muted small mb-3">{% trans "Upload clear photos of the property, interior, exterior, or vehicle" %}</p>
 
             <div class="mb-3">
               {{ photos_form.photos }}
-              <div class="form-text small">Select multiple image files (JPG, PNG, WebP)</div>
+              <div class="form-text small">{% trans "Select multiple image files (JPG, PNG, WebP)" %}</div>
             </div>
 
             <!-- Existing Photos (when editing) -->
             {% if listing and listing.images.exists %}
               <div class="mt-3 pt-3 border-top">
-                <label class="form-label small fw-bold text-muted">Current Photos ({{ listing.images.count }})</label>
+                <label class="form-label small fw-bold text-muted">{% trans "Current Photos" %} ({{ listing.images.count }})</label>
                 <div class="row g-2">
                   {% for img in listing.images.all %}
                     <div class="col-4 position-relative">
                       <div style="height: 70px; border-radius: 8px; overflow: hidden; background: #e2e8f0;">
                         <img src="{{ img.image.url }}" alt="Photo" style="width: 100%; height: 100%; object-fit: cover;">
                       </div>
-                      <a href="{% url 'catalog:coordinator_image_delete' img.id %}" class="position-absolute top-0 end-0 badge bg-danger text-white border-0 text-decoration-none" onclick="return confirm('Delete this photograph?');">
+                      <a href="{% url 'catalog:coordinator_image_delete' img.id %}" class="position-absolute top-0 end-0 badge bg-danger text-white border-0 text-decoration-none" onclick="return confirm('{% trans 'Delete this photograph?' %}');">
                         <i class="bi bi-x"></i>
                       </a>
                     </div>
@@ -290,13 +307,23 @@
             {% endif %}
           </div>
 
+          <div id="sale-documents-section" class="card border-warning shadow-sm rounded-4 p-3 mb-4 bg-white" style="{% if listing_form.instance.listing_type != 'SALE' and listing_form.data.listing_type != 'SALE' %}display: none;{% endif %}">
+            <h6 class="fw-bold text-warning">{% trans "Sale Verification Documents" %} *</h6>
+            <p class="small text-muted">{% trans "Attach at least one ownership or authorization document for any For Sale listing. These files are private and visible only to administrators." %}</p>
+            {{ documents_form.documents }}
+            {% if documents_form.documents.errors %}<div class="text-danger small mt-1">{{ documents_form.documents.errors }}</div>{% endif %}
+            {% if listing and listing.documents.exists %}
+              <ul class="small mt-2 mb-0">{% for document in listing.documents.all %}<li>{{ document.title }}</li>{% endfor %}</ul>
+            {% endif %}
+          </div>
+
           <!-- Submit Buttons -->
           <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
             <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold shadow-sm mb-2">
-              <i class="bi bi-check2-circle me-1"></i> Save Listing
+              <i class="bi bi-check2-circle me-1"></i> {% trans "Save Listing" %}
             </button>
             <a href="{% url 'catalog:coordinator_listings' %}" class="btn btn-outline-secondary w-100">
-              Cancel
+              {% trans "Cancel" %}
             </a>
           </div>
 

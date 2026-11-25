@@ -53,6 +53,18 @@ def coordinator_required(view_func):
     return _wrapped_view
 
 
+def coordinator_plan_required(view_func):
+    """Require a coordinator to have an unexpired trial or verified subscription."""
+    @wraps(view_func)
+    @coordinator_required
+    def _wrapped_view(request, *args, **kwargs):
+        if not request.user.is_hod and not request.user.can_manage_listings:
+            messages.warning(request, "Your trial or subscription has expired. Renew to continue managing listings.")
+            return redirect('accounts:subscriptions')
+        return view_func(request, *args, **kwargs)
+    return _wrapped_view
+
+
 def staff_or_hod_required(view_func):
     """
     Decorator for views dealing with customer inquiries and appointment management.
@@ -67,7 +79,13 @@ def staff_or_hod_required(view_func):
         if request.user.is_hod:
             return view_func(request, *args, **kwargs)
             
-        if (request.user.is_support_staff or request.user.is_coordinator) and request.user.status == CustomUser.Status.ACTIVE:
+        if request.user.is_coordinator and request.user.status == CustomUser.Status.ACTIVE:
+            if not request.user.can_manage_listings:
+                messages.warning(request, "Your trial or subscription has expired. Customer contact is unavailable.")
+                return redirect('dashboard:coordinator_dashboard')
+            return view_func(request, *args, **kwargs)
+
+        if request.user.is_support_staff and request.user.status == CustomUser.Status.ACTIVE:
             return view_func(request, *args, **kwargs)
             
         messages.error(request, "You do not have permission to handle customer communications.")

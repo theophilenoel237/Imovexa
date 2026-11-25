@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "All Accounts" %} - Imovexa{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h2 class="fw-bold mb-1">{% trans "All Platform Accounts" %}</h2>
+      <p class="text-muted small mb-0">{% trans "Review all registered accounts, roles, ratings, and duplicate IP indicators" %}</p>
+    </div>
+    <a href="{% url 'dashboard:hod_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i> {% trans "Dashboard" %}
+    </a>
+  </div>
+
+  <div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <input type="text" name="q" value="{{ selected_q }}" class="form-control form-control-sm" placeholder="{% trans 'Search name, email, agency, phone...' %}">
+      </div>
+      <div class="col-md-3">
+        <select name="role" class="form-select form-select-sm">
+          <option value="all">{% trans "All Roles" %}</option>
+          <option value="COORDINATOR" {% if role_filter == 'COORDINATOR' %}selected{% endif %}>{% trans "Listing Coordinator" %}</option>
+          <option value="STAFF" {% if role_filter == 'STAFF' %}selected{% endif %}>{% trans "Customer Support Staff" %}</option>
+          <option value="HOD" {% if role_filter == 'HOD' %}selected{% endif %}>{% trans "Head of Department" %}</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select name="status" class="form-select form-select-sm">
+          <option value="all">{% trans "All Statuses" %}</option>
+          <option value="PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>{% trans "Pending Approval" %}</option>
+          <option value="ACTIVE" {% if status_filter == 'ACTIVE' %}selected{% endif %}>{% trans "Active" %}</option>
+          <option value="SUSPENDED" {% if status_filter == 'SUSPENDED' %}selected{% endif %}>{% trans "Suspended" %}</option>
+          <option value="REJECTED" {% if status_filter == 'REJECTED' %}selected{% endif %}>{% trans "Rejected" %}</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-primary btn-sm w-100">{% trans "Filter" %}</button>
+        <a href="{% url 'accounts:hod_accounts_list' %}" class="btn btn-outline-secondary btn-sm">{% trans "Reset" %}</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="card border-0 shadow-sm rounded-4 p-4">
+    <div class="table-responsive"><table class="table table-hover align-middle">
+      <thead><tr><th>{% trans "Name" %}</th><th>{% trans "Email" %}</th><th>{% trans "Role" %}</th><th>{% trans "Status" %}</th><th>{% trans "Listings" %}</th><th>{% trans "Avg Rating" %}</th><th>{% trans "Registered" %}</th><th>{% trans "IP registration matches" %}</th><th>{% trans "Actions" %}</th></tr></thead>
+      <tbody>{% for account in accounts %}
+        <tr>
+          <td>{{ account.full_name }}</td><td>{{ account.email }}</td><td>{{ account.get_role_display }}</td><td>{{ account.get_status_display }}</td>
+          <td>{{ account.listings_count }}</td>
+          <td>{% if account.avg_rating %}{{ account.avg_rating|floatformat:1 }}/5{% else %}—{% endif %}</td>
+          <td>{{ account.created_at|date:"Y-m-d" }}</td>
+          <td>
+            {% if account.registration_ip_hash %}
+              {% if account.fingerprint_count > 1 %}
+                <span class="badge bg-danger">{{ account.fingerprint_count }} {% trans "matches" %}</span>
+              {% else %}
+                {{ account.fingerprint_count }}
+              {% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td class="text-nowrap">
+            {% if account.is_coordinator %}
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:coordinator_communication' account.id %}">{% trans "Message" %}</a>
+            {% endif %}
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'accounts:hod_account_detail' account.id %}">{% trans "Review" %}</a>
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="9" class="text-muted">{% trans "No accounts found." %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+</div>
+{% endblock %}

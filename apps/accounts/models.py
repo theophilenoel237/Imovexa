@@ -1,6 +1,9 @@
+from datetime import timedelta
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 
 class CustomUserManager(BaseUserManager):
@@ -42,15 +45,15 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     """
 
     class Role(models.TextChoices):
-        HOD = 'HOD', 'Head of Department'
-        COORDINATOR = 'COORDINATOR', 'Listing Coordinator'
-        STAFF = 'STAFF', 'Customer Support Staff'
+        HOD = 'HOD', _('Head of Department')
+        COORDINATOR = 'COORDINATOR', _('Listing Coordinator')
+        STAFF = 'STAFF', _('Customer Support Staff')
 
     class Status(models.TextChoices):
-        PENDING_APPROVAL = 'PENDING', 'Pending Approval'
-        ACTIVE = 'ACTIVE', 'Active'
-        SUSPENDED = 'SUSPENDED', 'Suspended'
-        REJECTED = 'REJECTED', 'Rejected'
+        PENDING_APPROVAL = 'PENDING', _('Pending Approval')
+        ACTIVE = 'ACTIVE', _('Active')
+        SUSPENDED = 'SUSPENDED', _('Suspended')
+        REJECTED = 'REJECTED', _('Rejected')
 
     email = models.EmailField('Email Address', unique=True, db_index=True)
     full_name = models.CharField('Full Name', max_length=255)
@@ -81,6 +84,8 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         verbose_name='Approved By'
     )
     rejection_reason = models.TextField('Rejection / Suspension Reason', blank=True)
+    trial_started_at = models.DateTimeField('Free Trial Started At', null=True, blank=True)
+    registration_ip_hash = models.CharField(max_length=64, blank=True, db_index=True)
     
     agency_name = models.CharField('Agency / Branch Name', max_length=150, blank=True)
     bio = models.TextField('Bio / Description', blank=True)
@@ -117,8 +122,68 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         return self.role == self.Role.STAFF
 
     @property
+    def trial_ends_at(self):
+        if not self.is_coordinator:
+            return None
+        trial_start = self.trial_started_at or self.approved_at or self.created_at
+        return trial_start + timedelta(days=28)
+
+    @property
+    def active_subscription(self):
+        now = timezone.now()
+        return self.subscriptions.filter(
+            status=PlanSubscription.Status.ACTIVE,
+            starts_at__lte=now,
+            ends_at__gt=now,
+        ).order_by('-ends_at').first()
+
+    @property
     def can_manage_listings(self):
-        return (self.is_hod or (self.is_coordinator and self.status == self.Status.ACTIVE and self.is_approved))
+        if self.is_hod:
+            return True
+        if not (self.is_coordinator and self.status == self.Status.ACTIVE and self.is_approved):
+            return False
+        if self.active_subscription is not None:
+            return True
+        now = timezone.now()
+        trial_start = self.trial_started_at or self.approved_at or self.created_at
+        return trial_start <= now < trial_start + timedelta(days=28)
+
+    @property
+    def listing_limit(self):
+        if self.is_hod:
+            return None
+        subscription = self.active_subscription
+        if subscription:
+            return subscription.listing_limit
+        now = timezone.now()
+        trial_start = self.trial_started_at or self.approved_at or self.created_at
+        return 2 if trial_start <= now < trial_start + timedelta(days=28) else 0
+
+    @property
+    def can_add_listing(self):
+        if not self.can_manage_listings:
+            return False
+        limit = self.listing_limit
+        return limit is None or self.listings.count() < limit
+
+    @property
+    def subscription_label(self):
+        subscription = self.active_subscription
+        if subscription:
+            return subscription.get_plan_display()
+        now = timezone.now()
+        trial_start = self.trial_started_at or self.approved_at or self.created_at
+        if self.is_coordinator and trial_start <= now < trial_start + timedelta(days=28):
+            return _('Free trial')
+        return _('Expired')
+
+    @property
+    def access_ends_at(self):
+        subscription = self.active_subscription
+        if subscription:
+            return subscription.ends_at
+        return self.trial_ends_at
 
     def approve(self, hod_user):
         """Approve coordinator account by HOD."""
@@ -126,8 +191,9 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         self.status = self.Status.ACTIVE
         self.approved_by = hod_user
         self.approved_at = timezone.now()
+        self.trial_started_at = self.approved_at
         self.rejection_reason = ''
-        self.save(update_fields=['is_approved', 'status', 'approved_by', 'approved_at', 'rejection_reason'])
+        self.save(update_fields=['is_approved', 'status', 'approved_by', 'approved_at', 'trial_started_at', 'rejection_reason'])
 
     def reject(self, hod_user, reason=''):
         """Reject coordinator account by HOD."""
@@ -148,3 +214,117 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         self.status = self.Status.ACTIVE
         self.rejection_reason = ''
         self.save(update_fields=['status', 'rejection_reason'])
+
+
+class PlanSubscription(models.Model):
+    class Plan(models.TextChoices):
+        STANDARD = 'STANDARD', _('Standard')
+        VIP = 'VIP', _('VIP')
+        ANNUAL = 'ANNUAL', _('Annual')
+
+    class Status(models.TextChoices):
+        PENDING = 'PENDING', _('Payment Verification Pending')
+        ACTIVE = 'ACTIVE', _('Active')
+        REJECTED = 'REJECTED', _('Rejected')
+        EXPIRED = 'EXPIRED', _('Expired')
+
+    class PaymentMethod(models.TextChoices):
+        MTN_MOMO = 'MTN_MOMO', _('MTN MoMo')
+        ORANGE_MONEY = 'ORANGE_MONEY', _('Orange Money')
+        OTHER = 'OTHER', _('Other')
+
+    coordinator = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='subscriptions',
+    )
+    plan = models.CharField(max_length=12, choices=Plan.choices)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+    payment_method = models.CharField(max_length=20, choices=PaymentMethod.choices)
+    payment_reference = models.CharField(max_length=120)
+    amount = models.PositiveIntegerField()
+    starts_at = models.DateTimeField(null=True, blank=True)
+    ends_at = models.DateTimeField(null=True, blank=True)
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='verified_subscriptions',
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    @property
+    def listing_limit(self):
+        return 10 if self.plan == self.Plan.STANDARD else None
+
+    @property
+    def price(self):
+        return {
+            self.Plan.STANDARD: 2000,
+            self.Plan.VIP: 5000,
+            self.Plan.ANNUAL: 35000,
+        }[self.plan]
+
+    @property
+    def term_days(self):
+        return 365 if self.plan == self.Plan.ANNUAL else 30
+
+    def activate(self, administrator):
+        now = timezone.now()
+        self.status = self.Status.ACTIVE
+        self.starts_at = now
+        self.ends_at = now + timedelta(days=self.term_days)
+        self.verified_by = administrator
+        self.save(update_fields=['status', 'starts_at', 'ends_at', 'verified_by'])
+
+
+class RegistrationFingerprint(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='registration_fingerprints',
+    )
+    ip_hash = models.CharField(max_length=64, db_index=True)
+    registered_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-registered_at']
+        indexes = [models.Index(fields=['ip_hash', 'registered_at'])]
+
+
+class CoordinatorConversation(models.Model):
+    coordinator = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='administrator_conversation',
+        limit_choices_to={'role': CustomUser.Role.COORDINATOR},
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+
+
+class CoordinatorMessage(models.Model):
+    conversation = models.ForeignKey(
+        CoordinatorConversation,
+        on_delete=models.CASCADE,
+        related_name='messages',
+    )
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='coordinator_messages_sent',
+    )
+    message_text = models.TextField()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['created_at']

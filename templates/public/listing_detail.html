@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
-{% load humanize %}
+{% load humanize i18n %}
 
-{% block title %}{{ listing.title }} - Imovexa{% endblock %}
+{% block title %}{{ listing.display_title }} - Imovexa{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -9,10 +9,10 @@
   <!-- Breadcrumbs & Reference -->
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb small">
-      <li class="breadcrumb-item"><a href="{% url 'catalog:home' %}">Home</a></li>
-      <li class="breadcrumb-item"><a href="{% url 'catalog:search' %}?category={{ listing.category.slug }}">{{ listing.category.name }}</a></li>
-      <li class="breadcrumb-item"><a href="{% url 'catalog:search' %}?subcategory={{ listing.subcategory.slug }}">{{ listing.subcategory.name }}</a></li>
-      <li class="breadcrumb-item active text-truncate" aria-current="page" style="max-width: 300px;">{{ listing.title }}</li>
+      <li class="breadcrumb-item"><a href="{% url 'catalog:home' %}">{% trans "Home" %}</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'catalog:search' %}?category={{ listing.category.slug }}">{{ listing.category.display_name }}</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'catalog:search' %}?subcategory={{ listing.subcategory.slug }}">{{ listing.subcategory.display_name }}</a></li>
+      <li class="breadcrumb-item active text-truncate" aria-current="page" style="max-width: 300px;">{{ listing.display_title }}</li>
     </ol>
   </nav>
 
@@ -21,22 +21,22 @@
     <div>
       <div class="d-flex align-items-center gap-2 mb-2">
         <span class="badge {% if listing.listing_type == 'RENT' %}bg-primary{% else %}bg-dark{% endif %} fs-6 px-3 py-1">
-          {{ listing.get_listing_type_display }}
+          {% trans listing.get_listing_type_display %}
         </span>
         {% if listing.status == 'AVAILABLE' %}
-          <span class="badge badge-status-available px-3 py-1">Available</span>
+          <span class="badge badge-status-available px-3 py-1">{% trans "Available" %}</span>
         {% elif listing.status == 'RESERVED' %}
-          <span class="badge badge-status-reserved px-3 py-1">Reserved</span>
+          <span class="badge badge-status-reserved px-3 py-1">{% trans "Reserved" %}</span>
         {% elif listing.status == 'RENTED' %}
-          <span class="badge badge-status-rented px-3 py-1">Rented</span>
+          <span class="badge badge-status-rented px-3 py-1">{% trans "Rented" %}</span>
         {% elif listing.status == 'SOLD' %}
-          <span class="badge badge-status-sold px-3 py-1">Sold</span>
+          <span class="badge badge-status-sold px-3 py-1">{% trans "Sold" %}</span>
         {% else %}
-          <span class="badge bg-secondary px-3 py-1">{{ listing.get_status_display }}</span>
+          <span class="badge bg-secondary px-3 py-1">{% trans listing.get_status_display %}</span>
         {% endif %}
         <span class="text-muted small">Ref: <code>{{ listing.reference_code }}</code></span>
       </div>
-      <h2 class="fw-bold mb-1">{{ listing.title }}</h2>
+      <h2 class="fw-bold mb-1">{{ listing.display_title }}</h2>
       <p class="text-muted d-flex align-items-center gap-1 mb-0">
         <i class="bi bi-geo-alt-fill text-danger"></i>
         <span>{{ listing.location.quarter_or_neighborhood }}, {{ listing.location.city }}, {{ listing.location.country }}</span>
@@ -48,10 +48,10 @@
 
     <!-- Price Card -->
     <div class="text-lg-end bg-white border rounded-3 p-3 shadow-sm">
-      <div class="small text-muted text-uppercase fw-bold">Asking Price</div>
+      <div class="small text-muted text-uppercase fw-bold">{% trans "Asking Price" %}</div>
       <div class="fs-2 fw-bold text-primary">{{ listing.formatted_price }}</div>
       {% if listing.is_price_negotiable %}
-        <span class="badge bg-light text-success border border-success"><i class="bi bi-check-circle me-1"></i>Negotiable</span>
+        <span class="badge bg-light text-success border border-success"><i class="bi bi-check-circle me-1"></i>{% trans "Negotiable" %}</span>
       {% endif %}
     </div>
   </div>
@@ -60,72 +60,103 @@
     <!-- Left Column: Gallery & Details -->
     <div class="col-lg-8">
       
-      <!-- Photo Gallery -->
+      <!-- Photo Gallery: Animated 3-second Carousel -->
       <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white p-2">
-        <div class="detail-gallery-main mb-2">
-          {% if listing.primary_image %}
-            <img id="main-gallery-image" src="{{ listing.primary_image.image.url }}" alt="{{ listing.title }}">
-          {% else %}
-            <div class="d-flex align-items-center justify-content-center h-100 bg-light text-muted">
-              <i class="bi bi-image fs-1 opacity-50"></i>
-            </div>
-          {% endif %}
-        </div>
-
         {% if listing.images.count > 1 %}
+          <div id="listingDetailCarousel" class="carousel slide carousel-fade mb-2 rounded-3 overflow-hidden shadow-sm" data-bs-ride="carousel" data-bs-interval="3000">
+            <div class="carousel-indicators">
+              {% for img in listing.images.all %}
+                <button type="button" data-bs-target="#listingDetailCarousel" data-bs-slide-to="{{ forloop.counter0 }}" class="{% if forloop.first %}active{% endif %}" aria-current="{% if forloop.first %}true{% endif %}" aria-label="Slide {{ forloop.counter }}"></button>
+              {% endfor %}
+            </div>
+            <div class="carousel-inner" style="height: 440px; background-color: #0b1528;">
+              {% for img in listing.images.all %}
+                <div class="carousel-item h-100 {% if forloop.first %}active{% endif %}" data-bs-interval="3000">
+                  <img src="{{ img.image.url }}" class="d-block w-100 h-100" style="object-fit: cover;" alt="{{ listing.display_title }} - {{ forloop.counter }}">
+                  {% if img.caption %}
+                    <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded px-2 py-1">
+                      <small>{{ img.caption }}</small>
+                    </div>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+            <button class="carousel-control-prev" type="button" data-bs-target="#listingDetailCarousel" data-bs-slide="prev">
+              <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+              <span class="visually-hidden">{% trans "Previous" %}</span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#listingDetailCarousel" data-bs-slide="next">
+              <span class="carousel-control-next-icon" aria-hidden="true"></span>
+              <span class="visually-hidden">{% trans "Next" %}</span>
+            </button>
+          </div>
+
+          <!-- Thumbnails with click-to-slide -->
           <div class="row g-2 px-1">
             {% for img in listing.images.all %}
               <div class="col-2">
-                <div class="detail-gallery-thumb {% if forloop.first %}active{% endif %}" data-full-img="{{ img.image.url }}">
-                  <img src="{{ img.image.url }}" alt="Thumbnail {{ forloop.counter }}">
+                <div class="detail-gallery-thumb {% if forloop.first %}active{% endif %}" 
+                     role="button"
+                     data-bs-target="#listingDetailCarousel" 
+                     data-bs-slide-to="{{ forloop.counter0 }}"
+                     style="cursor: pointer; height: 70px; border-radius: 6px; overflow: hidden; border: 2px solid {% if forloop.first %}#0d6efd{% else %}transparent{% endif %};">
+                  <img src="{{ img.image.url }}" class="w-100 h-100" style="object-fit: cover;" alt="Thumbnail {{ forloop.counter }}">
                 </div>
               </div>
             {% endfor %}
+          </div>
+        {% elif listing.primary_image %}
+          <div class="rounded-3 overflow-hidden shadow-sm" style="height: 440px; background-color: #0b1528;">
+            <img src="{{ listing.primary_image.image.url }}" class="w-100 h-100" style="object-fit: cover;" alt="{{ listing.display_title }}">
+          </div>
+        {% else %}
+          <div class="d-flex align-items-center justify-content-center bg-light text-muted rounded-3" style="height: 350px;">
+            <i class="bi bi-image fs-1 opacity-50"></i>
           </div>
         {% endif %}
       </div>
 
       <!-- Key Specifications Card -->
       <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-        <h4 class="fw-bold mb-3"><i class="bi bi-card-checklist me-2 text-primary"></i>Specifications</h4>
+        <h4 class="fw-bold mb-3"><i class="bi bi-card-checklist me-2 text-primary"></i>{% trans "Specifications" %}</h4>
 
         {% if listing.is_vehicle %}
           <!-- Vehicle Specifications -->
           <div class="row g-3">
             <div class="col-md-4 col-6">
               <div class="p-2 border rounded bg-light">
-                <small class="text-muted d-block">Make / Brand</small>
-                <strong>{{ listing.vehicle_make|default:"Not specified" }}</strong>
+                <small class="text-muted d-block">{% trans "Make / Brand" %}</small>
+                <strong>{{ listing.vehicle_make|default:_("Not specified") }}</strong>
               </div>
             </div>
             <div class="col-md-4 col-6">
               <div class="p-2 border rounded bg-light">
-                <small class="text-muted d-block">Model</small>
-                <strong>{{ listing.vehicle_model|default:"Not specified" }}</strong>
+                <small class="text-muted d-block">{% trans "Model" %}</small>
+                <strong>{{ listing.vehicle_model|default:_("Not specified") }}</strong>
               </div>
             </div>
             <div class="col-md-4 col-6">
               <div class="p-2 border rounded bg-light">
-                <small class="text-muted d-block">Year</small>
-                <strong>{{ listing.vehicle_year|default:"Not specified" }}</strong>
+                <small class="text-muted d-block">{% trans "Year" %}</small>
+                <strong>{{ listing.vehicle_year|default:_("Not specified") }}</strong>
               </div>
             </div>
             <div class="col-md-4 col-6">
               <div class="p-2 border rounded bg-light">
-                <small class="text-muted d-block">Mileage</small>
+                <small class="text-muted d-block">{% trans "Mileage" %}</small>
                 <strong>{{ listing.mileage_km|default:"0" }} km</strong>
               </div>
             </div>
             <div class="col-md-4 col-6">
               <div class="p-2 border rounded bg-light">
-                <small class="text-muted d-block">Transmission</small>
-                <strong>{{ listing.get_transmission_display|default:"Automatic" }}</strong>
+                <small class="text-muted d-block">{% trans "Transmission" %}</small>
+                <strong>{{ listing.get_transmission_display|default:_("Automatic") }}</strong>
               </div>
             </div>
             <div class="col-md-4 col-6">
               <div class="p-2 border rounded bg-light">
-                <small class="text-muted d-block">Fuel Type</small>
-                <strong>{{ listing.get_fuel_type_display|default:"Petrol" }}</strong>
+                <small class="text-muted d-block">{% trans "Fuel Type" %}</small>
+                <strong>{{ listing.get_fuel_type_display|default:_("Petrol") }}</strong>
               </div>
             </div>
           </div>
@@ -135,20 +166,20 @@
           <div class="row g-3">
             <div class="col-md-4 col-6">
               <div class="p-2 border rounded bg-light">
-                <small class="text-muted d-block">Surface Area</small>
+                <small class="text-muted d-block">{% trans "Surface Area" %}</small>
                 <strong>{{ listing.land_size_sqm|default:"N/A" }} m²</strong>
               </div>
             </div>
             <div class="col-md-4 col-6">
               <div class="p-2 border rounded bg-light">
-                <small class="text-muted d-block">Land Title (Titre Foncier)</small>
-                <strong>{% if listing.has_land_title %}<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Available</span>{% else %}<span class="text-muted">In Process / None</span>{% endif %}</strong>
+                <small class="text-muted d-block">{% trans "Land Title" %}</small>
+                <strong>{% if listing.has_land_title %}<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>{% trans "Available" %}</span>{% else %}<span class="text-muted">{% trans "In Process / None" %}</span>{% endif %}</strong>
               </div>
             </div>
             <div class="col-md-4 col-6">
               <div class="p-2 border rounded bg-light">
-                <small class="text-muted d-block">Zoning</small>
-                <strong>{{ listing.zoning_type|default:"Residential / Mixed" }}</strong>
+                <small class="text-muted d-block">{% trans "Zoning / Usage Type" %}</small>
+                <strong>{{ listing.zoning_type|default:_("Residential / Mixed") }}</strong>
               </div>
             </div>
           </div>
@@ -159,7 +190,7 @@
             {% if listing.bedrooms is not None %}
               <div class="col-md-3 col-6">
                 <div class="p-2 border rounded bg-light">
-                  <small class="text-muted d-block"><i class="bi bi-door-closed me-1"></i>Bedrooms</small>
+                  <small class="text-muted d-block"><i class="bi bi-door-closed me-1"></i>{% trans "Bedrooms" %}</small>
                   <strong>{{ listing.bedrooms }}</strong>
                 </div>
               </div>
@@ -167,7 +198,7 @@
             {% if listing.bathrooms is not None %}
               <div class="col-md-3 col-6">
                 <div class="p-2 border rounded bg-light">
-                  <small class="text-muted d-block"><i class="bi bi-droplet me-1"></i>Bathrooms</small>
+                  <small class="text-muted d-block"><i class="bi bi-droplet me-1"></i>{% trans "Bathrooms" %}</small>
                   <strong>{{ listing.bathrooms }}</strong>
                 </div>
               </div>
@@ -175,7 +206,7 @@
             {% if listing.living_rooms is not None %}
               <div class="col-md-3 col-6">
                 <div class="p-2 border rounded bg-light">
-                  <small class="text-muted d-block"><i class="bi bi-tv me-1"></i>Living Rooms</small>
+                  <small class="text-muted d-block"><i class="bi bi-tv me-1"></i>{% trans "Living Rooms" %}</small>
                   <strong>{{ listing.living_rooms }}</strong>
                 </div>
               </div>
@@ -183,7 +214,7 @@
             {% if listing.surface_area_sqm %}
               <div class="col-md-3 col-6">
                 <div class="p-2 border rounded bg-light">
-                  <small class="text-muted d-block"><i class="bi bi-arrows-fullscreen me-1"></i>Area (m²)</small>
+                  <small class="text-muted d-block"><i class="bi bi-arrows-fullscreen me-1"></i>{% trans "Surface Area (m²)" %}</small>
                   <strong>{{ listing.surface_area_sqm }} m²</strong>
                 </div>
               </div>
@@ -193,16 +224,16 @@
           <!-- Property Amenities / Badges -->
           <div class="mt-3 pt-3 border-top d-flex flex-wrap gap-2">
             {% if listing.has_water_borehole %}
-              <span class="badge bg-light text-dark border p-2"><i class="bi bi-droplet-fill text-primary me-1"></i>Water Borehole (Forage)</span>
+              <span class="badge bg-light text-dark border p-2"><i class="bi bi-droplet-fill text-primary me-1"></i>{% trans "Water Borehole" %}</span>
             {% endif %}
             {% if listing.has_electricity_meter %}
-              <span class="badge bg-light text-dark border p-2"><i class="bi bi-lightning-charge-fill text-warning me-1"></i>Dedicated Electricity Meter</span>
+              <span class="badge bg-light text-dark border p-2"><i class="bi bi-lightning-charge-fill text-warning me-1"></i>{% trans "Dedicated Electricity Meter" %}</span>
             {% endif %}
             {% if listing.has_parking %}
-              <span class="badge bg-light text-dark border p-2"><i class="bi bi-p-square-fill text-info me-1"></i>Parking / Garage</span>
+              <span class="badge bg-light text-dark border p-2"><i class="bi bi-p-square-fill text-info me-1"></i>{% trans "Parking / Garage Space" %}</span>
             {% endif %}
             {% if listing.is_furnished %}
-              <span class="badge bg-light text-dark border p-2"><i class="bi bi-lamp-fill text-secondary me-1"></i>Fully Furnished</span>
+              <span class="badge bg-light text-dark border p-2"><i class="bi bi-lamp-fill text-secondary me-1"></i>{% trans "Furnished" %}</span>
             {% endif %}
           </div>
         {% endif %}
@@ -210,38 +241,38 @@
 
       <!-- Description Section -->
       <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-        <h4 class="fw-bold mb-3"><i class="bi bi-text-paragraph me-2 text-primary"></i>Description</h4>
+        <h4 class="fw-bold mb-3"><i class="bi bi-text-paragraph me-2 text-primary"></i>{% trans "Description" %}</h4>
         <div class="text-secondary lh-lg" style="white-space: pre-line;">
-          {{ listing.description }}
+          {{ listing.display_description }}
         </div>
       </div>
 
       <!-- Geographical Location & Interactive Map -->
       <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
         <div class="d-flex justify-content-between align-items-center mb-3">
-          <h4 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill me-2 text-danger"></i>Location & Directions</h4>
+          <h4 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill me-2 text-danger"></i>{% trans "Location Details" %}</h4>
           <a href="{{ listing.location.google_maps_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-danger rounded-pill">
-            <i class="bi bi-google me-1"></i> Open in Google Maps
+            <i class="bi bi-google me-1"></i> Google Maps
           </a>
         </div>
 
         <div class="row g-2 mb-3">
           <div class="col-md-6">
             <div class="p-2 bg-light rounded border">
-              <span class="text-muted small">Quarter / Neighborhood:</span>
+              <span class="text-muted small">{% trans "Quarter / Neighborhood" %}:</span>
               <strong class="d-block">{{ listing.location.quarter_or_neighborhood }}</strong>
             </div>
           </div>
           <div class="col-md-6">
             <div class="p-2 bg-light rounded border">
-              <span class="text-muted small">City / Town:</span>
+              <span class="text-muted small">{% trans "City" %}:</span>
               <strong class="d-block">{{ listing.location.city }}, {{ listing.location.country }}</strong>
             </div>
           </div>
           {% if listing.location.nearby_landmark %}
             <div class="col-12">
               <div class="p-2 bg-light rounded border">
-                <span class="text-muted small">Landmark / Proximity:</span>
+                <span class="text-muted small">{% trans "Nearby Landmark / Directions" %}:</span>
                 <strong class="d-block text-dark">{{ listing.location.nearby_landmark }}</strong>
               </div>
             </div>
@@ -250,13 +281,13 @@
             <div class="col-12">
               <div class="alert alert-info py-2 small mb-0 d-flex align-items-center gap-2">
                 <i class="bi bi-shield-lock-fill fs-5"></i>
-                <span>Exact door number / street is kept private for security. It will be provided upon visit appointment confirmation.</span>
+                <span>{% trans "Exact door number / street is kept private for security. It will be provided upon visit appointment confirmation." %}</span>
               </div>
             </div>
           {% elif listing.location.street_address %}
             <div class="col-12">
               <div class="p-2 bg-light rounded border">
-                <span class="text-muted small">Street Address:</span>
+                <span class="text-muted small">{% trans "Street Address" %}:</span>
                 <strong class="d-block">{{ listing.location.street_address }}</strong>
               </div>
             </div>
@@ -275,16 +306,16 @@
         
         <!-- Contact & Visit Appointment Request Card -->
         <div class="card border-0 shadow rounded-4 p-4 mb-4 bg-white">
-          <h4 class="fw-bold mb-1"><i class="bi bi-envelope-paper-fill me-2 text-primary"></i>Inquire or Visit</h4>
+          <h4 class="fw-bold mb-1"><i class="bi bi-envelope-paper-fill me-2 text-primary"></i>{% trans "Send Inquiry" %}</h4>
           <p class="text-muted small mb-3">
-            Send an inquiry or request an in-person visit. No account required.
+            {% trans "Direct Inquiry & Booking" %}
           </p>
 
           <form method="post" action="{% url 'catalog:listing_detail' listing.slug %}">
             {% csrf_token %}
 
             <div class="mb-3">
-              <label class="form-label small fw-bold text-muted">Your Full Name *</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Full Name" %} *</label>
               {{ inquiry_form.customer_name }}
               {% if inquiry_form.customer_name.errors %}
                 <div class="text-danger small">{{ inquiry_form.customer_name.errors }}</div>
@@ -292,7 +323,7 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-bold text-muted">Phone or WhatsApp *</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Phone Number" %} / WhatsApp *</label>
               {{ inquiry_form.customer_phone }}
               {% if inquiry_form.customer_phone.errors %}
                 <div class="text-danger small">{{ inquiry_form.customer_phone.errors }}</div>
@@ -300,17 +331,17 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-bold text-muted">Email (Optional)</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Email address" %} ({% trans "Optional" %})</label>
               {{ inquiry_form.customer_email }}
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-bold text-muted">Preferred Channel</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Preferred Contact Channel" %}</label>
               {{ inquiry_form.preferred_channel }}
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-bold text-muted">Message *</label>
+              <label class="form-label small fw-bold text-muted">{% trans "Your Message" %} *</label>
               {{ inquiry_form.message }}
               {% if inquiry_form.message.errors %}
                 <div class="text-danger small">{{ inquiry_form.message.errors }}</div>
@@ -322,20 +353,20 @@
               <div class="form-check">
                 {{ inquiry_form.request_visit }}
                 <label class="form-check-label fw-bold text-dark small" for="id_request_visit">
-                  <i class="bi bi-calendar-event me-1 text-primary"></i>Schedule an In-Person Visit
+                  <i class="bi bi-calendar-event me-1 text-primary"></i>{% trans "Schedule a Visit" %}
                 </label>
               </div>
 
               <div id="visit-schedule-fields" class="mt-3" style="display: none;">
                 <div class="mb-2">
-                  <label class="form-label small fw-semibold text-muted">Proposed Date</label>
+                  <label class="form-label small fw-semibold text-muted">{% trans "Proposed Visit Date" %}</label>
                   {{ inquiry_form.visit_date }}
                   {% if inquiry_form.visit_date.errors %}
                     <div class="text-danger small">{{ inquiry_form.visit_date.errors }}</div>
                   {% endif %}
                 </div>
                 <div>
-                  <label class="form-label small fw-semibold text-muted">Time Window</label>
+                  <label class="form-label small fw-semibold text-muted">{% trans "Preferred Time Window" %}</label>
                   {{ inquiry_form.visit_time_slot }}
                   {% if inquiry_form.visit_time_slot.errors %}
                     <div class="text-danger small">{{ inquiry_form.visit_time_slot.errors }}</div>
@@ -345,25 +376,25 @@
             </div>
 
             <button type="submit" class="btn btn-primary w-100 py-2 fw-bold rounded-pill shadow-sm">
-              <i class="bi bi-send-fill me-1"></i> Submit Request
+              <i class="bi bi-send-fill me-1"></i> {% trans "Send Inquiry" %}
             </button>
           </form>
         </div>
 
         <!-- Authorized Coordinator Badge -->
         <div class="card border shadow-sm rounded-4 p-3 bg-light text-center">
-          <small class="text-muted text-uppercase fw-bold mb-1">Managed By Coordinator</small>
+          <small class="text-muted text-uppercase fw-bold mb-1">{% trans "Coordinator Information" %}</small>
           <div class="d-flex align-items-center justify-content-center gap-2 mt-1">
             <span class="rounded-circle bg-primary text-white d-inline-flex justify-content-center align-items-center" style="width: 36px; height: 36px; font-weight: 600;">
               {{ listing.coordinator.full_name|slice:":1"|upper }}
             </span>
             <div class="text-start">
               <strong class="d-block text-dark">{{ listing.coordinator.full_name }}</strong>
-              <small class="text-muted">{{ listing.coordinator.agency_name|default:"Verified Coordinator" }}</small>
+              <small class="text-muted">{{ listing.coordinator.agency_name|default:_("Verified Coordinator") }}</small>
             </div>
           </div>
           <span class="badge bg-success-subtle text-success border border-success mt-2 mx-auto">
-            <i class="bi bi-patch-check-fill me-1"></i>HOD Approved Account
+            <i class="bi bi-patch-check-fill me-1"></i>{% trans "HOD Approved Account" %}
           </span>
         </div>
 
@@ -374,7 +405,7 @@
   <!-- Similar Listings -->
   {% if similar_listings %}
     <div class="mt-5 pt-4 border-top">
-      <h4 class="fw-bold mb-4">Similar Listings in {{ listing.location.city }}</h4>
+      <h4 class="fw-bold mb-4">{% trans "Similar Listings in" %} {{ listing.location.city }}</h4>
       <div class="row">
         {% for sim in similar_listings %}
           {% include 'components/listing_card.html' with listing=sim %}
@@ -394,9 +425,26 @@
       'leaflet-map',
       '{{ listing.location.latitude|default:"" }}',
       '{{ listing.location.longitude|default:"" }}',
-      '{{ listing.title|escapejs }}',
+      '{{ listing.display_title|escapejs }}',
       '{{ listing.location.display_location|escapejs }}'
     );
+
+    // Synchronize gallery thumbnails with carousel slide events
+    const carouselEl = document.getElementById('listingDetailCarousel');
+    if (carouselEl) {
+      const thumbs = document.querySelectorAll('.detail-gallery-thumb');
+      carouselEl.addEventListener('slide.bs.carousel', function(event) {
+        thumbs.forEach((thumb, idx) => {
+          if (idx === event.to) {
+            thumb.classList.add('active');
+            thumb.style.borderColor = '#0d6efd';
+          } else {
+            thumb.classList.remove('active');
+            thumb.style.borderColor = 'transparent';
+          }
+        });
+      });
+    }
   });
 </script>
 {% endblock %}
