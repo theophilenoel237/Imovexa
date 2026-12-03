@@ -36,6 +36,17 @@
 
   <!-- Primary Metric Cards -->
   <div class="row g-3 mb-4">
+    <div class="col-lg-4 col-md-4 col-12">
+      <div class="stat-card"><div class="stat-label">{% trans "Marketplace Listing Views" %}</div><div class="stat-value">{{ marketplace_views|default:0 }}</div></div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-12">
+      <div class="stat-card"><div class="stat-label">{% trans "Marketplace Searches" %}</div><div class="stat-value">{{ marketplace_searches|default:0 }}</div></div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-12">
+      <div class="stat-card"><div class="stat-label">{% trans "Listings Saved" %}</div><div class="stat-value">{{ marketplace_favorites|default:0 }}</div></div>
+    </div>
+  </div>
+  <div class="row g-3 mb-4">
     <!-- Coordinators -->
     <div class="col-lg-3 col-md-6 col-6">
       <div class="stat-card">
@@ -184,7 +195,7 @@
     <div class="table-responsive"><table class="table table-sm mb-0">
       <thead><tr><th>{% trans "Agent" %}</th><th>{% trans "Customer" %}</th><th>{% trans "Listing" %}</th><th>{% trans "Rating" %}</th><th>{% trans "Feedback" %}</th><th>{% trans "Date" %}</th></tr></thead>
       <tbody>{% for rating in ratings %}
-        <tr><td>{{ rating.agent.full_name|default:_("Former agent") }}</td><td>{{ rating.inquiry.customer_name }}</td><td>{{ rating.inquiry.listing.reference_code }}</td><td><strong>{{ rating.score }}/5</strong></td><td class="small text-muted">{{ rating.feedback|default:"—"|truncatechars:60 }}</td><td>{{ rating.submitted_at|date:"Y-m-d" }}</td></tr>
+        <tr><td>{{ rating.agent.full_name|default:_("Former agent") }}</td><td>{{ rating.inquiry.customer_name }}</td><td>{{ rating.inquiry.display_listing_title }}</td><td><strong>{{ rating.score }}/5</strong></td><td class="small text-muted">{{ rating.feedback|default:"—"|truncatechars:60 }}</td><td>{{ rating.submitted_at|date:"Y-m-d" }}</td></tr>
       {% empty %}<tr><td colspan="6" class="text-muted">{% trans "No customer ratings submitted yet." %}</td></tr>{% endfor %}</tbody>
     </table></div>
   </div>
@@ -214,8 +225,7 @@
                 {% for inq in urgent_inquiries %}
                   <tr>
                     <td>
-                      <strong>{{ inq.customer_name }}</strong><br>
-                      <small class="text-muted"><code>{{ inq.reference_number }}</code></small>
+                      <strong>{{ inq.customer_name }}</strong>
                     </td>
                     <td class="small">
                       <span class="text-truncate d-block" style="max-width: 180px;">{{ inq.listing.display_title }}</span>

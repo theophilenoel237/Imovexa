@@ -5,6 +5,17 @@ Location-Based Property and Vehicle Marketplace.
 
 from pathlib import Path
 import os
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
+
+
+def _environment_flag(name, default):
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in ('true', '1', 'yes', 'on')
+
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -15,12 +26,57 @@ try:
 except ImportError:
     pass
 
-# Quick-start development settings - unsuitable for production
-SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-imovexa-secret-key-prod-change-me-2026')
+# Production deployments must provide a strong key and explicit allowed hosts.
+DEBUG = _environment_flag('DJANGO_DEBUG', False)
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
+if (
+    not SECRET_KEY
+    or SECRET_KEY.startswith('django-insecure-')
+    or SECRET_KEY in {
+        'change-in-production-with-a-secure-random-key',
+        'replace-with-a-long-random-secret-for-local-development',
+    }
+):
+    if not DEBUG:
+        raise ImproperlyConfigured('Set DJANGO_SECRET_KEY to a strong, unique value when DEBUG is disabled.')
+    SECRET_KEY = get_random_secret_key()
+elif not DEBUG and len(SECRET_KEY) < 50:
+    raise ImproperlyConfigured('DJANGO_SECRET_KEY must be at least 50 characters when DEBUG is disabled.')
 
-DEBUG = os.getenv('DJANGO_DEBUG', 'True').lower() in ('true', '1', 'yes')
+configured_hosts = os.getenv('DJANGO_ALLOWED_HOSTS')
+if configured_hosts is None:
+    if not DEBUG:
+        raise ImproperlyConfigured('Set DJANGO_ALLOWED_HOSTS to the production hostnames when DEBUG is disabled.')
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]']
+else:
+    ALLOWED_HOSTS = [host.strip() for host in configured_hosts.split(',') if host.strip()]
 
-ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', '*').split(',')
+if not DEBUG and (not ALLOWED_HOSTS or '*' in ALLOWED_HOSTS):
+    raise ImproperlyConfigured('Production DJANGO_ALLOWED_HOSTS must contain explicit hostnames and cannot include "*".')
+
+SECURE_SSL_REDIRECT = _environment_flag('DJANGO_SECURE_SSL_REDIRECT', not DEBUG)
+SESSION_COOKIE_SECURE = _environment_flag('DJANGO_SESSION_COOKIE_SECURE', not DEBUG)
+CSRF_COOKIE_SECURE = _environment_flag('DJANGO_CSRF_COOKIE_SECURE', not DEBUG)
+SECURE_HSTS_SECONDS = int(os.getenv('DJANGO_SECURE_HSTS_SECONDS', '31536000' if not DEBUG else '0'))
+# Subdomain-wide HSTS and preload require verifying the deployment's DNS and HTTPS coverage.
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _environment_flag('DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS', False)
+SECURE_HSTS_PRELOAD = _environment_flag('DJANGO_SECURE_HSTS_PRELOAD', False)
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+TRUSTED_PROXY_IPS = [
+    address.strip()
+    for address in os.getenv('DJANGO_TRUSTED_PROXY_IPS', '').split(',')
+    if address.strip()
+]
+CACHES = {
+    'default': {
+        'BACKEND': os.getenv(
+            'DJANGO_CACHE_BACKEND',
+            'django.core.cache.backends.locmem.LocMemCache',
+        ),
+        'LOCATION': os.getenv('DJANGO_CACHE_LOCATION', 'imovexa-local'),
+    }
+}
 
 # Application definition
 INSTALLED_APPS = [
@@ -157,6 +213,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'dashboard:home'
 LOGOUT_REDIRECT_URL = 'catalog:home'
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
 # Bootstrap 5 message tags
 from django.contrib.messages import constants as messages_constants
@@ -174,6 +231,7 @@ DEFAULT_CURRENCY = 'FCFA'
 # Email configuration (defaults to console backend in local dev unless configured)
 EMAIL_BACKEND = os.getenv('DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@imovexa.cm')
+IMOVEXA_SUPPORT_EMAIL = os.getenv('IMOVEXA_SUPPORT_EMAIL', 'support@imovexa.cm')
 EMAIL_HOST = os.getenv('EMAIL_HOST', '')
 if EMAIL_HOST:
     EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))

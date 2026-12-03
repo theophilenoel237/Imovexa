@@ -1,5 +1,9 @@
 import datetime
-from django.core.management.base import BaseCommand
+import getpass
+import os
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from apps.accounts.models import CustomUser
 from apps.catalog.models import Category, SubCategory, Location, Listing
@@ -8,31 +12,53 @@ from apps.core.models import ActivityLog
 
 
 class Command(BaseCommand):
-    help = "Seed initial Imovexa categories, accounts (HOD, Coordinators), and sample listings (Chirak, etc.)"
+    help = (
+        "Seed Imovexa categories, accounts, and sample listings. Set IMOVEXA_HOD_EMAIL "
+        "and provide a password when creating a new HOD account."
+    )
+
+    def _create_hod(self):
+        email = os.getenv('IMOVEXA_HOD_EMAIL')
+        hods = CustomUser.objects.filter(role=CustomUser.Role.HOD)
+        hod = hods.filter(email=email).first() if email else hods.order_by('pk').first()
+        if hod:
+            self.stdout.write(f"HOD account already exists: {hod.email}")
+            return hod
+        if not email:
+            raise CommandError('Set IMOVEXA_HOD_EMAIL before creating the initial HOD account.')
+        if CustomUser.objects.filter(email=email).exists():
+            raise CommandError('The configured HOD email belongs to a non-HOD account.')
+
+        password = os.getenv('IMOVEXA_HOD_PASSWORD')
+        if password is None:
+            password = getpass.getpass('Set initial HOD password: ')
+            confirmation = getpass.getpass('Confirm initial HOD password: ')
+            if password != confirmation:
+                raise CommandError('The HOD passwords did not match.')
+        if not password:
+            raise CommandError('Set IMOVEXA_HOD_PASSWORD or enter a non-empty password.')
+
+        candidate = CustomUser(email=email, full_name='Dr. Paul Nguemo (HOD)')
+        try:
+            validate_password(password, user=candidate)
+        except ValidationError as exc:
+            raise CommandError('The HOD password does not meet the configured password requirements.') from exc
+
+        hod = CustomUser.objects.create_superuser(
+            email=email,
+            password=password,
+            full_name='Dr. Paul Nguemo (HOD)',
+            phone_number='+237 670 11 22 33',
+            whatsapp_number='+237 670 11 22 33',
+        )
+        self.stdout.write(self.style.SUCCESS(f"Created HOD account: {hod.email}"))
+        return hod
 
     def handle(self, *args, **options):
         self.stdout.write(self.style.NOTICE("Setting up Imovexa platform seed data..."))
 
         # 1. Create HOD Superuser
-        hod, created = CustomUser.objects.get_or_create(
-            email='noelsikati04@gmail.com',
-            defaults={
-                'full_name': 'Dr. Paul Nguemo (HOD)',
-                'phone_number': '+237 670 11 22 33',
-                'whatsapp_number': '+237 670 11 22 33',
-                'role': CustomUser.Role.HOD,
-                'status': CustomUser.Status.ACTIVE,
-                'is_approved': True,
-                'is_staff': True,
-                'is_superuser': True,
-            }
-        )
-        if created:
-            hod.set_password('chaud a mort')
-            hod.save()
-            self.stdout.write(self.style.SUCCESS(f"Created HOD account: {hod.email} (Password: HodPassword2026!)"))
-        else:
-            self.stdout.write(f"HOD account already exists: {hod.email}")
+        hod = self._create_hod()
 
         # 2. Create Approved Coordinator A (Douala Properties)
         coord1, created = CustomUser.objects.get_or_create(
@@ -51,7 +77,7 @@ class Command(BaseCommand):
             }
         )
         if created:
-            coord1.set_password('Coordinator2026!')
+            coord1.set_unusable_password()
             coord1.save()
             self.stdout.write(self.style.SUCCESS(f"Created Coordinator 1: {coord1.email}"))
 
@@ -72,7 +98,7 @@ class Command(BaseCommand):
             }
         )
         if created:
-            coord2.set_password('Coordinator2026!')
+            coord2.set_unusable_password()
             coord2.save()
             self.stdout.write(self.style.SUCCESS(f"Created Coordinator 2: {coord2.email}"))
 
@@ -90,7 +116,7 @@ class Command(BaseCommand):
             }
         )
         if created:
-            coord_pending.set_password('Coordinator2026!')
+            coord_pending.set_unusable_password()
             coord_pending.save()
             self.stdout.write(self.style.SUCCESS(f"Created Pending Coordinator: {coord_pending.email}"))
 
@@ -407,8 +433,6 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("\n=============================================="))
         self.stdout.write(self.style.SUCCESS("  IMOVEXA PLATFORM INITIALIZED SUCCESSFULLY!  "))
         self.stdout.write(self.style.SUCCESS("=============================================="))
-        self.stdout.write("Credentials:")
-        self.stdout.write("  HOD Superuser:        hod@imovexa.cm              / HodPassword2026!")
-        self.stdout.write("  Approved Coordinator: coordinator.douala@imovexa.cm / Coordinator2026!")
-        self.stdout.write("  Pending Coordinator:  prospective@imovexa.cm        / Coordinator2026!")
+        self.stdout.write("No account passwords are printed by this command.")
+        self.stdout.write("Seed coordinator accounts have no login password until an administrator sets one.")
         self.stdout.write("==============================================\n")

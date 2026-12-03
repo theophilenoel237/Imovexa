@@ -15,18 +15,30 @@ class AppointmentInline(admin.StackedInline):
 
 @admin.register(Inquiry)
 class InquiryAdmin(admin.ModelAdmin):
-    list_display = ('reference_number', 'customer_name', 'customer_phone', 'listing', 'assigned_to', 'status', 'created_at')
+    list_display = (
+        'reference_number', 'customer_name', 'customer_phone',
+        'listing_reference', 'listing_title', 'assigned_to', 'status', 'created_at',
+    )
     list_filter = ('status', 'preferred_channel', 'assigned_to')
-    search_fields = ('reference_number', 'customer_name', 'customer_phone', 'customer_email', 'listing__reference_code')
+    search_fields = (
+        'reference_number', 'customer_name', 'customer_phone', 'customer_email',
+        'listing_reference', 'listing_title', 'listing__reference_code',
+    )
     readonly_fields = ('reference_number', 'created_at', 'updated_at')
     inlines = [InquiryMessageInline, AppointmentInline]
 
 
 @admin.register(Appointment)
 class AppointmentAdmin(admin.ModelAdmin):
-    list_display = ('inquiry', 'listing', 'requested_date', 'requested_time', 'confirmed_date_time', 'status')
+    list_display = (
+        'inquiry', 'listing_reference', 'listing_title', 'requested_date',
+        'requested_time', 'confirmed_date_time', 'status',
+    )
     list_filter = ('status', 'requested_date')
-    search_fields = ('inquiry__reference_number', 'inquiry__customer_name', 'listing__title')
+    search_fields = (
+        'inquiry__reference_number', 'inquiry__customer_name',
+        'listing_reference', 'listing_title', 'listing__title',
+    )
 
 
 @admin.register(InquiryMessage)

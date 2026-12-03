@@ -32,7 +32,7 @@
             </div>
             <h6 class="fw-bold">{% trans "Email Support" %}</h6>
             <p class="small text-muted mb-2">{% trans "Administrative & Coordinator queries" %}</p>
-            <a href="mailto:support@imovexa.cm" class="fw-bold text-primary text-decoration-none small">support@imovexa.cm</a>
+            <a href="mailto:{{ SUPPORT_EMAIL }}" class="fw-bold text-primary text-decoration-none small">{{ SUPPORT_EMAIL }}</a>
           </div>
         </div>
 
@@ -48,28 +48,44 @@
         </div>
       </div>
 
-      <!-- Quick Message Box -->
       <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
         <h4 class="fw-bold mb-3">{% trans "Send a General Inquiry" %}</h4>
-        <form method="post">
+        <form method="post" action="{% url 'core:contact' %}" novalidate>
           {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+          {% endif %}
+          <div class="visually-hidden" aria-hidden="true">
+            <label for="{{ form.website.id_for_label }}">{% trans "Website" %}</label>
+            {{ form.website }}
+          </div>
           <div class="row g-3 mb-3">
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">{% trans "Your Name" %}</label>
-              <input type="text" class="form-control" placeholder="{% trans 'e.g. Samuel Eto' %}" required>
+              <label for="{{ form.name.id_for_label }}" class="form-label small fw-bold text-muted">{{ form.name.label }}</label>
+              {{ form.name }}
+              {% if form.name.errors %}<div class="text-danger small">{{ form.name.errors }}</div>{% endif %}
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold text-muted">{% trans "Phone or Email" %}</label>
-              <input type="text" class="form-control" placeholder="{% trans '+237 6XX XX XX XX or email' %}" required>
+              <label for="{{ form.email.id_for_label }}" class="form-label small fw-bold text-muted">{{ form.email.label }}</label>
+              {{ form.email }}
+              {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors }}</div>{% endif %}
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">{% trans "Subject" %}</label>
-            <input type="text" class="form-control" placeholder="{% trans 'e.g. Inquiry regarding Chirak listings' %}">
+            <label for="{{ form.phone.id_for_label }}" class="form-label small fw-bold text-muted">{{ form.phone.label }}</label>
+            {{ form.phone }}
+            <div class="form-text">{% trans "Provide an email address or phone number so we can reply." %}</div>
+            {% if form.phone.errors %}<div class="text-danger small">{{ form.phone.errors }}</div>{% endif %}
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">{% trans "Message" %}</label>
-            <textarea class="form-control" rows="4" placeholder="{% trans 'How can our administration team help you?' %}"></textarea>
+            <label for="{{ form.subject.id_for_label }}" class="form-label small fw-bold text-muted">{{ form.subject.label }}</label>
+            {{ form.subject }}
+            {% if form.subject.errors %}<div class="text-danger small">{{ form.subject.errors }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label for="{{ form.message.id_for_label }}" class="form-label small fw-bold text-muted">{{ form.message.label }}</label>
+            {{ form.message }}
+            {% if form.message.errors %}<div class="text-danger small">{{ form.message.errors }}</div>{% endif %}
           </div>
           <button type="submit" class="btn btn-primary fw-bold px-4">
             <i class="bi bi-send me-1"></i> {% trans "Send Message" %}

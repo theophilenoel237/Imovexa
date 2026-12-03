@@ -1,4 +1,5 @@
 import uuid
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.conf import settings
@@ -33,10 +34,14 @@ class Inquiry(models.Model):
     )
     listing = models.ForeignKey(
         Listing,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name='inquiries',
         verbose_name='Property / Vehicle'
     )
+    listing_reference = models.CharField(max_length=30, blank=True)
+    listing_title = models.CharField(max_length=255, blank=True)
 
     # Customer Contact Info
     customer_name = models.CharField('Customer Full Name', max_length=150)
@@ -89,10 +94,31 @@ class Inquiry(models.Model):
         if not self.reference_number:
             code = uuid.uuid4().hex[:6].upper()
             self.reference_number = f"INQ-{timezone.now().year}-{code}"
+        if self.listing_id:
+            if not self.listing_reference:
+                self.listing_reference = self.listing.reference_code
+            if not self.listing_title:
+                self.listing_title = self.listing.title
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"[{self.reference_number}] {self.customer_name} on {self.listing.reference_code}"
+        listing_reference = (
+            self.listing_reference
+            or (self.listing.reference_code if self.listing_id else _('Deleted listing'))
+        )
+        return f"[{self.reference_number}] {self.customer_name} on {listing_reference}"
+
+    @property
+    def display_listing_title(self):
+        return self.listing_title or (
+            self.listing.display_title if self.listing_id else _('Deleted listing')
+        )
+
+    @property
+    def display_listing_reference(self):
+        return self.listing_reference or (
+            self.listing.reference_code if self.listing_id else _('Deleted listing')
+        )
 
     def assign(self, staff_user, hod_user):
         """Assign inquiry to a specific staff member or coordinator."""
@@ -146,7 +172,15 @@ class Appointment(models.Model):
         CANCELLED = 'CANCELLED', _('Cancelled')
 
     inquiry = models.OneToOneField(Inquiry, on_delete=models.CASCADE, related_name='appointment')
-    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name='appointments')
+    listing = models.ForeignKey(
+        Listing,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='appointments',
+    )
+    listing_reference = models.CharField(max_length=30, blank=True)
+    listing_title = models.CharField(max_length=255, blank=True)
     
     requested_date = models.DateField('Proposed Visit Date')
     requested_time = models.CharField(
@@ -170,8 +204,53 @@ class Appointment(models.Model):
         verbose_name_plural = 'Visit Appointments'
         ordering = ['requested_date', '-created_at']
 
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.inquiry_id and self.listing_id:
+            inquiry_listing_id = Inquiry.objects.filter(pk=self.inquiry_id).values_list(
+                'listing_id',
+                flat=True,
+            ).first()
+            if inquiry_listing_id != self.listing_id:
+                errors[NON_FIELD_ERRORS] = _('The appointment listing must match the inquiry listing.')
+        if (
+            self._state.adding
+            and self.requested_date
+            and self.requested_date < timezone.localdate()
+        ):
+            errors['requested_date'] = _('The requested visit date cannot be in the past.')
+        if not (self.requested_time or '').strip():
+            errors[NON_FIELD_ERRORS] = _('Select a requested visit time.')
+        if self.status in (self.Status.CONFIRMED, self.Status.RESCHEDULED):
+            if not self.confirmed_date_time:
+                errors['confirmed_date_time'] = _('Set a future date and time for confirmed visits.')
+            else:
+                confirmed_date_time = self.confirmed_date_time
+                if timezone.is_naive(confirmed_date_time):
+                    confirmed_date_time = timezone.make_aware(
+                        confirmed_date_time,
+                        timezone.get_current_timezone(),
+                    )
+                if confirmed_date_time <= timezone.now():
+                    errors['confirmed_date_time'] = _('The confirmed visit must be in the future.')
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        if self.listing_id:
+            if not self.listing_reference:
+                self.listing_reference = self.listing.reference_code
+            if not self.listing_title:
+                self.listing_title = self.listing.title
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"Visit for {self.listing.title} on {self.requested_date} ({self.get_status_display()})"
+        listing_title = (
+            self.listing_title
+            or (self.listing.title if self.listing_id else _('Deleted listing'))
+        )
+        return f"Visit for {listing_title} on {self.requested_date} ({self.get_status_display()})"
 
 
 class CustomerRating(models.Model):

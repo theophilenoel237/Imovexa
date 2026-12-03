@@ -30,9 +30,9 @@
       <!-- Profile Card -->
       <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
         <div class="text-center mb-3">
-          <span class="rounded-circle bg-primary-subtle text-primary border border-primary fw-bold d-inline-flex align-items-center justify-content-center mb-2" style="width: 72px; height: 72px; font-size: 2rem;">
-            {{ coordinator.full_name|slice:":1"|upper }}
-          </span>
+          <div class="d-inline-block mb-2">
+            {% include 'components/user_avatar.html' with avatar_user=coordinator size=72 font_size='2rem' %}
+          </div>
           <h4 class="fw-bold mb-1">{{ coordinator.full_name }}</h4>
           <span class="text-muted small">{{ coordinator.email }}</span>
           <div class="mt-2">
@@ -73,6 +73,21 @@
           {% endif %}
         </ul>
 
+        {% if coordinator.whatsapp_link_number or coordinator.phone_number %}
+          <div class="d-grid gap-2 mb-3">
+            {% if coordinator.whatsapp_link_number %}
+              <a href="https://wa.me/{{ coordinator.whatsapp_link_number }}" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm fw-bold">
+                <i class="bi bi-whatsapp me-1"></i> {% trans "Contact on WhatsApp" %}
+              </a>
+            {% endif %}
+            {% if coordinator.phone_number %}
+              <a href="tel:{{ coordinator.phone_number }}" class="btn btn-outline-dark btn-sm fw-semibold">
+                <i class="bi bi-telephone me-1"></i> {% trans "Call Coordinator" %} ({{ coordinator.phone_number }})
+              </a>
+            {% endif %}
+          </div>
+        {% endif %}
+
         {% if coordinator.bio %}
           <div class="p-3 bg-light rounded-3 mb-3">
             <small class="text-muted fw-bold d-block mb-1">{% trans "Coordinator Bio / Background:" %}</small>
@@ -97,7 +112,7 @@
       </div>
 
       <!-- Action Decision Card -->
-      {% if coordinator.id != user.id %}
+      {% if coordinator.id != user.id and can_manage_account %}
       <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
         <h5 class="fw-bold mb-3 text-danger"><i class="bi bi-shield-check me-2"></i>{% trans "HOD Action Decision" %}</h5>
         
@@ -106,6 +121,7 @@
           <div class="mb-3">
             <label class="form-label small fw-bold text-muted">{% trans "Select Action" %} *</label>
             {{ action_form.action }}
+            {% if action_form.action.errors %}<div class="text-danger small mt-1">{{ action_form.action.errors }}</div>{% endif %}
           </div>
           <div class="mb-3">
             <label class="form-label small fw-bold text-muted">{% trans "Reason / Administrative Note" %}</label>
@@ -134,7 +150,7 @@
                 {% for r in ratings %}
                   <tr>
                     <td>{{ r.inquiry.customer_name }}</td>
-                    <td><code>{{ r.inquiry.listing.reference_code }}</code></td>
+                    <td>{{ r.inquiry.display_listing_title }}</td>
                     <td><strong>{{ r.score }}/5</strong></td>
                     <td class="small text-muted">{{ r.feedback|default:"—" }}</td>
                     <td class="small">{{ r.submitted_at|date:"Y-m-d" }}</td>
@@ -171,7 +187,6 @@
                   <tr>
                     <td>
                       <strong class="d-block small">{{ item.display_title }}</strong>
-                      <small class="text-muted"><code>{{ item.reference_code }}</code></small>
                     </td>
                     <td class="small">{{ item.location.quarter_or_neighborhood }}, {{ item.location.city }}</td>
                     <td class="small fw-bold">{{ item.formatted_price }}</td>

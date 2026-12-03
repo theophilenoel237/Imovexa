@@ -73,7 +73,7 @@
                 </td>
                 <td class="small">
                   <span class="d-block text-truncate fw-semibold" style="max-width: 200px;">{{ inq.listing.display_title }}</span>
-                  <small class="text-muted"><code>{{ inq.listing.reference_code }}</code> ({{ inq.listing.location.quarter_or_neighborhood }})</small>
+                  <small class="text-muted">{{ inq.listing.location.quarter_or_neighborhood }}, {{ inq.listing.location.city }}</small>
                 </td>
                 <td>
                   {% if inq.appointment %}

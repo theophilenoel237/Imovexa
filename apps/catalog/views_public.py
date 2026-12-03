@@ -2,12 +2,28 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.db.models import Q, F
 from django.core.paginator import Paginator
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+import hashlib
+from urllib.parse import urlencode
+from django.urls import reverse
+from django.http import HttpResponse
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.conf import settings
+import math
 
-from .models import Listing, Category, SubCategory, Location
+from apps.accounts.models import CustomUser
+from .models import (
+    Listing, Category, SubCategory, Location, ListingFavorite,
+    SavedSearch, MarketplaceAnalyticsEvent,
+)
 from apps.inquiries.forms import PublicInquiryForm
 from apps.inquiries.models import Inquiry, Appointment
 from apps.core.models import ActivityLog
+from apps.core.notifications import deliver_notification_email
+from apps.core.network import get_client_ip
+from apps.core.rate_limit import is_rate_limited, rate_limit_key, record_rate_limit_attempt
 
 
 PUBLIC_LISTING_FILTER = (
@@ -149,6 +165,21 @@ def search_view(request):
     min_price = request.GET.get('min_price', '').strip()
     max_price = request.GET.get('max_price', '').strip()
     bedrooms = request.GET.get('bedrooms', '').strip()
+    bathrooms = request.GET.get('bathrooms', '').strip()
+    furnished = request.GET.get('furnished', '').strip()
+    parking = request.GET.get('parking', '').strip()
+    surface_min = request.GET.get('surface_min', '').strip()
+    make = request.GET.get('make', '').strip()
+    model = request.GET.get('model', '').strip()
+    year_min = request.GET.get('year_min', '').strip()
+    year_max = request.GET.get('year_max', '').strip()
+    mileage_max = request.GET.get('mileage_max', '').strip()
+    transmission = request.GET.get('transmission', '').strip()
+    fuel_type = request.GET.get('fuel_type', '').strip()
+    verified = request.GET.get('verified', '').strip()
+    latitude = request.GET.get('lat', '').strip()
+    longitude = request.GET.get('lng', '').strip()
+    radius_km = request.GET.get('radius', '').strip()
     sort_by = request.GET.get('sort', 'newest').strip()
 
     # Apply bilingual query filter
@@ -233,8 +264,97 @@ def search_view(request):
         except ValueError:
             pass
 
+    if bathrooms:
+        try:
+            queryset = queryset.filter(bathrooms__gte=int(bathrooms))
+        except ValueError:
+            pass
+    if furnished == '1':
+        queryset = queryset.filter(is_furnished=True)
+    if parking == '1':
+        queryset = queryset.filter(has_parking=True)
+    if surface_min:
+        try:
+            queryset = queryset.filter(surface_area_sqm__gte=float(surface_min))
+        except ValueError:
+            pass
+
+    if make:
+        queryset = queryset.filter(vehicle_make__icontains=make)
+    if model:
+        queryset = queryset.filter(vehicle_model__icontains=model)
+    if year_min:
+        try:
+            queryset = queryset.filter(vehicle_year__gte=int(year_min))
+        except ValueError:
+            pass
+    if year_max:
+        try:
+            queryset = queryset.filter(vehicle_year__lte=int(year_max))
+        except ValueError:
+            pass
+    if mileage_max:
+        try:
+            queryset = queryset.filter(mileage_km__lte=int(mileage_max))
+        except ValueError:
+            pass
+    if transmission in dict(Listing.Transmission.choices):
+        queryset = queryset.filter(transmission=transmission)
+    if fuel_type in dict(Listing.FuelType.choices):
+        queryset = queryset.filter(fuel_type=fuel_type)
+    if verified == '1':
+        queryset = queryset.filter(verification_status=Listing.VerificationStatus.VERIFIED)
+
+    distance_sort = False
+    try:
+        lat = float(latitude)
+        lng = float(longitude)
+        radius = float(radius_km or '25')
+        if not (-90 <= lat <= 90 and -180 <= lng <= 180 and radius > 0):
+            raise ValueError
+        lat_delta = radius / 111.0
+        lng_delta = radius / (111.320 * max(math.cos(math.radians(lat)), 0.01))
+        queryset = queryset.filter(
+            location__latitude__isnull=False,
+            location__longitude__isnull=False,
+            location__latitude__gte=lat - lat_delta,
+            location__latitude__lte=lat + lat_delta,
+            location__longitude__gte=lng - lng_delta,
+            location__longitude__lte=lng + lng_delta,
+        )
+        distance_sort = True
+    except (TypeError, ValueError):
+        lat = lng = radius = None
+
     # Sorting
-    if sort_by == 'price_low':
+    if distance_sort:
+        def haversine_km(listing):
+            listing_lat = float(listing.location.latitude)
+            listing_lng = float(listing.location.longitude)
+            lat1, lng1 = math.radians(lat), math.radians(lng)
+            lat2, lng2 = math.radians(listing_lat), math.radians(listing_lng)
+            dlat = lat2 - lat1
+            dlng = lng2 - lng1
+            value = (
+                math.sin(dlat / 2) ** 2
+                + math.cos(lat1) * math.cos(lat2) * math.sin(dlng / 2) ** 2
+            )
+            return 6371.0 * 2 * math.asin(math.sqrt(value))
+
+        nearby = []
+        for listing in queryset:
+            distance = haversine_km(listing)
+            if distance <= radius:
+                nearby.append((distance, listing))
+        nearby.sort(key=lambda item: item[0])
+        queryset = [listing for _, listing in nearby]
+        nearby_distances = {
+            listing.id: distance
+            for distance, listing in nearby
+        }
+        if sort_by == 'distance':
+            distance_sort = True
+    elif sort_by == 'price_low':
         queryset = queryset.order_by('price', '-created_at')
     elif sort_by == 'price_high':
         queryset = queryset.order_by('-price', '-created_at')
@@ -252,6 +372,21 @@ def search_view(request):
     categories = Category.objects.filter(is_active=True).prefetch_related('subcategories')
     available_cities = Location.objects.values_list('city', flat=True).distinct().order_by('city')
 
+    if request.GET:
+        ip_hash = hashlib.sha256(
+            (get_client_ip(request) or 'unknown').encode('utf-8')
+        ).hexdigest()
+        MarketplaceAnalyticsEvent.objects.create(
+            event_type=MarketplaceAnalyticsEvent.EventType.SEARCH,
+            user=request.user if request.user.is_authenticated else None,
+            ip_hash=ip_hash,
+            path=request.get_full_path(),
+            metadata={
+                key: value for key, value in request.GET.items()
+                if key not in ('page',)
+            },
+        )
+
     return render(request, 'public/search.html', {
         'page_obj': page_obj,
         'total_results': paginator.count,
@@ -267,7 +402,23 @@ def search_view(request):
         'selected_min_price': min_price,
         'selected_max_price': max_price,
         'selected_bedrooms': bedrooms,
+        'selected_bathrooms': bathrooms,
+        'selected_furnished': furnished,
+        'selected_parking': parking,
+        'selected_surface_min': surface_min,
+        'selected_make': make,
+        'selected_model': model,
+        'selected_year_min': year_min,
+        'selected_year_max': year_max,
+        'selected_mileage_max': mileage_max,
+        'selected_transmission': transmission,
+        'selected_fuel_type': fuel_type,
+        'selected_verified': verified,
+        'selected_lat': latitude,
+        'selected_lng': longitude,
+        'selected_radius': radius_km,
         'selected_sort': sort_by,
+        'nearby_distances': locals().get('nearby_distances', {}),
     })
 
 
@@ -278,12 +429,23 @@ def listing_detail_view(request, slug):
     - Handles direct customer inquiry and visit appointment request.
     """
     # Allow coordinators to preview their own drafts or allow public to view available/reserved
-    if request.user.is_authenticated and request.user.is_hod:
+    if (
+        request.user.is_authenticated
+        and request.user.is_hod
+        and request.user.is_active
+        and request.user.status == CustomUser.Status.ACTIVE
+    ):
         listing = get_object_or_404(
             Listing.objects.select_related('category', 'subcategory', 'location', 'coordinator').prefetch_related('images'),
             slug=slug
         )
-    elif request.user.is_authenticated and request.user.is_coordinator:
+    elif (
+        request.user.is_authenticated
+        and request.user.is_coordinator
+        and request.user.is_active
+        and request.user.is_approved
+        and request.user.status == CustomUser.Status.ACTIVE
+    ):
         listing = get_object_or_404(
             Listing.objects.filter(Q(coordinator=request.user) | PUBLIC_LISTING_FILTER)
             .select_related('category', 'subcategory', 'location', 'coordinator').prefetch_related('images'),
@@ -301,6 +463,15 @@ def listing_detail_view(request, slug):
     ):
         Listing.objects.filter(id=listing.id).update(views_count=F('views_count') + 1)
         listing.refresh_from_db(fields=['views_count'])
+        MarketplaceAnalyticsEvent.objects.create(
+            event_type=MarketplaceAnalyticsEvent.EventType.LISTING_VIEW,
+            listing=listing,
+            user=request.user if request.user.is_authenticated else None,
+            ip_hash=hashlib.sha256(
+                (get_client_ip(request) or 'unknown').encode('utf-8')
+            ).hexdigest(),
+            path=request.get_full_path(),
+        )
 
     # Similar listings in the same location / category
     similar_listings = Listing.objects.filter(
@@ -312,6 +483,15 @@ def listing_detail_view(request, slug):
     inquiry_form = PublicInquiryForm()
 
     if request.method == 'POST':
+        client_ip = get_client_ip(request) or 'unknown'
+        inquiry_key = rate_limit_key('public-inquiry', client_ip)
+        if is_rate_limited(inquiry_key, 5):
+            return HttpResponse(
+                _("Too many inquiries have been sent from this connection. Please try again later."),
+                status=429,
+            )
+        record_rate_limit_attempt(inquiry_key, 10 * 60)
+
         inquiry_form = PublicInquiryForm(request.POST)
         if inquiry_form.is_valid():
             inquiry = inquiry_form.save(commit=False)
@@ -319,11 +499,11 @@ def listing_detail_view(request, slug):
             inquiry.status = Inquiry.Status.NEW
             inquiry.save()
 
-            # Check if visit request was submitted
+            appointment = None
             if inquiry_form.cleaned_data.get('request_visit'):
                 visit_date = inquiry_form.cleaned_data.get('visit_date')
                 visit_time_slot = inquiry_form.cleaned_data.get('visit_time_slot')
-                Appointment.objects.create(
+                appointment = Appointment.objects.create(
                     inquiry=inquiry,
                     listing=listing,
                     requested_date=visit_date,
@@ -338,15 +518,297 @@ def listing_detail_view(request, slug):
                 request=request
             )
 
+            support_body = _(
+                "A new customer inquiry was submitted.\n\n"
+                "Reference: %(reference)s\nCustomer: %(name)s\nPhone: %(phone)s\n"
+                "Email: %(email)s\nListing: %(listing)s (%(listing_reference)s)\n\n"
+                "Message:\n%(message)s"
+            ) % {
+                'reference': inquiry.reference_number,
+                'name': inquiry.customer_name,
+                'phone': inquiry.customer_phone,
+                'email': inquiry.customer_email or _("Not provided"),
+                'listing': inquiry.display_listing_title,
+                'listing_reference': inquiry.display_listing_reference,
+                'message': inquiry.message,
+            }
+            if appointment:
+                support_body += _(
+                    "\n\nVisit requested for %(date)s during %(time)s."
+                ) % {
+                    'date': appointment.requested_date,
+                    'time': appointment.requested_time,
+                }
+            if not deliver_notification_email(
+                subject=_("New Imovexa inquiry %(reference)s") % {'reference': inquiry.reference_number},
+                body=support_body,
+                recipients=[settings.IMOVEXA_SUPPORT_EMAIL],
+                reply_to=inquiry.customer_email or None,
+            ):
+                messages.warning(
+                    request,
+                    _("Your inquiry was saved, but the support team could not be notified by email. Please contact support directly if you need an immediate response."),
+                )
+
+            if inquiry.customer_email:
+                acknowledgement = _(
+                    "Hello %(name)s,\n\n"
+                    "We received your inquiry %(reference)s about %(listing)s. "
+                    "Our team will contact you soon.\n\n"
+                    "Your message:\n%(message)s"
+                ) % {
+                    'name': inquiry.customer_name,
+                    'reference': inquiry.reference_number,
+                    'listing': inquiry.display_listing_title,
+                    'message': inquiry.message,
+                }
+                if appointment:
+                    acknowledgement += _(
+                        "\n\nWe also recorded your visit request for %(date)s during %(time)s. "
+                        "The team will contact you to confirm the appointment."
+                    ) % {
+                        'date': appointment.requested_date,
+                        'time': appointment.requested_time,
+                    }
+                if not deliver_notification_email(
+                    subject=_("We received your Imovexa inquiry %(reference)s") % {
+                        'reference': inquiry.reference_number,
+                    },
+                    body=acknowledgement,
+                    recipients=[inquiry.customer_email],
+                    reply_to=settings.IMOVEXA_SUPPORT_EMAIL,
+                ):
+                    messages.warning(
+                        request,
+                        _("Your inquiry was saved, but we could not send an email confirmation. Our team will still follow up using your preferred contact channel."),
+                    )
+
             messages.success(
                 request,
-                f"Thank you, {inquiry.customer_name}! Your inquiry has been registered with reference code: {inquiry.reference_number}. "
+                f"Thank you, {inquiry.customer_name}! Your inquiry has been registered. "
                 "Our team will contact you very soon."
             )
             return redirect('catalog:listing_detail', slug=listing.slug)
+
+    # Never publish exact map coordinates when the listing's location is private.
+    loc = listing.location
+    map_is_approximate = False
+    if (
+        not loc.is_exact_address_hidden
+        and loc.latitude is not None
+        and loc.longitude is not None
+    ):
+        map_lat = f"{float(loc.latitude):.6f}"
+        map_lng = f"{float(loc.longitude):.6f}"
+    else:
+        map_is_approximate = True
+        area_coords = {
+            'chirak': (4.062000, 9.734000),
+            'bonapriso': (4.027000, 9.702000),
+            'akwa': (4.051000, 9.704000),
+            'bastos': (3.890000, 11.515000),
+            'yaound': (3.848000, 11.502100),
+            'douala': (4.051100, 9.767900),
+        }
+        quarter_text = ((loc.quarter_or_neighborhood if loc else '') or '').lower()
+        city_text = ((loc.city if loc else '') or '').lower()
+        fallback = (4.051100, 9.767900)
+        for key, coords in area_coords.items():
+            if key in quarter_text or key in city_text:
+                fallback = coords
+                break
+        map_lat = f"{fallback[0]:.6f}"
+        map_lng = f"{fallback[1]:.6f}"
 
     return render(request, 'public/listing_detail.html', {
         'listing': listing,
         'similar_listings': similar_listings,
         'inquiry_form': inquiry_form,
+        'map_lat': map_lat,
+        'map_lng': map_lng,
+        'map_is_approximate': map_is_approximate,
+        'public_map_url': f"https://www.google.com/maps/search/?api=1&query={map_lat},{map_lng}",
+        'is_favorite': (
+            ListingFavorite.objects.filter(user=request.user, listing=listing).exists()
+            if request.user.is_authenticated else False
+        ),
+        'is_in_comparison': listing.id in request.session.get('comparison_listing_ids', []),
     })
+
+
+@login_required
+@require_POST
+def favorite_toggle_view(request, listing_id):
+    listing = get_object_or_404(Listing.objects.filter(PUBLIC_LISTING_FILTER), id=listing_id)
+    favorite, created = ListingFavorite.objects.get_or_create(
+        user=request.user,
+        listing=listing,
+    )
+    if not created:
+        favorite.delete()
+        messages.info(request, _("Listing removed from favourites."))
+    else:
+        MarketplaceAnalyticsEvent.objects.create(
+            event_type=MarketplaceAnalyticsEvent.EventType.FAVORITE,
+            listing=listing,
+            user=request.user,
+            ip_hash=hashlib.sha256(
+                (get_client_ip(request) or 'unknown').encode('utf-8')
+            ).hexdigest(),
+            path=request.get_full_path(),
+        )
+        messages.success(request, _("Listing added to favourites."))
+    return redirect(request.META.get('HTTP_REFERER') or 'catalog:listing_detail', slug=listing.slug)
+
+
+@login_required
+def favorites_view(request):
+    favorites = ListingFavorite.objects.filter(user=request.user).select_related(
+        'listing', 'listing__category', 'listing__subcategory', 'listing__location'
+    ).prefetch_related('listing__images')
+    return render(request, 'public/favorites.html', {
+        'favorites': favorites,
+    })
+
+
+@login_required
+@require_POST
+def saved_search_create_view(request):
+    name = request.POST.get('name', '').strip()
+    if not name:
+        messages.error(request, _("Give this saved search a name."))
+        return redirect(request.META.get('HTTP_REFERER') or 'catalog:search')
+
+    filters = {
+        key: value
+        for key, value in request.POST.items()
+        if key not in ('name', 'csrfmiddlewaretoken') and value
+    }
+    SavedSearch.objects.create(
+        user=request.user,
+        name=name[:120],
+        filters=filters,
+    )
+    messages.success(request, _("Search saved. You can manage its alerts from My Saved Searches."))
+    return redirect(request.META.get('HTTP_REFERER') or 'catalog:search')
+
+
+@login_required
+def saved_searches_view(request):
+    searches = SavedSearch.objects.filter(user=request.user)
+    if request.method == 'POST':
+        search_id = request.POST.get('search_id')
+        saved_search = get_object_or_404(searches, id=search_id)
+        action = request.POST.get('action')
+        if action == 'toggle':
+            saved_search.is_active = not saved_search.is_active
+            saved_search.save(update_fields=['is_active', 'updated_at'])
+        elif action == 'delete':
+            saved_search.delete()
+            messages.info(request, _("Saved search deleted."))
+            return redirect('catalog:saved_searches')
+        elif action == 'run':
+            query = saved_search.filters
+            return redirect(f"{reverse('catalog:search')}?{urlencode(query)}")
+    return render(request, 'public/saved_searches.html', {'saved_searches': searches})
+
+
+@require_POST
+def comparison_toggle_view(request, listing_id):
+    listing = get_object_or_404(Listing.objects.filter(PUBLIC_LISTING_FILTER), id=listing_id)
+    ids = list(request.session.get('comparison_listing_ids', []))
+    if listing.id in ids:
+        ids.remove(listing.id)
+        messages.info(request, _("Listing removed from comparison."))
+    else:
+        if len(ids) >= 4:
+            messages.warning(request, _("You can compare up to 4 listings at a time."))
+            return redirect(request.META.get('HTTP_REFERER') or 'catalog:comparison')
+        ids.append(listing.id)
+        MarketplaceAnalyticsEvent.objects.create(
+            event_type=MarketplaceAnalyticsEvent.EventType.COMPARISON,
+            listing=listing,
+            user=request.user if request.user.is_authenticated else None,
+            ip_hash=hashlib.sha256(
+                (get_client_ip(request) or 'unknown').encode('utf-8')
+            ).hexdigest(),
+            path=request.get_full_path(),
+        )
+        messages.success(request, _("Listing added to comparison."))
+    request.session['comparison_listing_ids'] = ids
+    request.session.modified = True
+    return redirect(request.META.get('HTTP_REFERER') or 'catalog:comparison')
+
+
+def comparison_view(request):
+    ids = request.session.get('comparison_listing_ids', [])
+    listings = list(
+        Listing.objects.filter(id__in=ids).filter(PUBLIC_LISTING_FILTER)
+        .select_related('category', 'subcategory', 'location', 'coordinator')
+        .prefetch_related('images')
+    )
+    listings.sort(key=lambda listing: ids.index(listing.id))
+    return render(request, 'public/comparison.html', {'comparison_listings': listings})
+
+
+def sitemap_xml_view(request):
+    listings = Listing.objects.filter(PUBLIC_LISTING_FILTER).select_related(
+        'category', 'subcategory'
+    ).order_by('-updated_at')
+    urls = [
+        (request.build_absolute_uri(reverse('catalog:home')), timezone.now()),
+        (request.build_absolute_uri(reverse('catalog:search')), timezone.now()),
+    ]
+    urls.extend([
+        (
+            request.build_absolute_uri(
+                reverse('catalog:listing_detail', kwargs={'slug': listing.slug})
+            ),
+            listing.updated_at,
+        )
+        for listing in listings
+    ])
+    url_entries = ''.join(
+        '<url><loc>{loc}</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq></url>'.format(
+            loc=str(loc).replace('&', '&amp;'),
+            lastmod=lastmod.strftime('%Y-%m-%d'),
+        )
+        for loc, lastmod in urls
+    )
+    xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + url_entries + '</urlset>'
+    return HttpResponse(xml, content_type='application/xml')
+
+
+def robots_txt_view(request):
+    content = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /admin/\n"
+        "Disallow: /accounts/\n"
+        "Disallow: /dashboard/\n"
+        f"Sitemap: {request.build_absolute_uri(reverse('catalog:sitemap'))}\n"
+    )
+    return HttpResponse(content, content_type='text/plain')
+
+
+def manifest_view(request):
+    content = (
+        '{'
+        '"name":"Imovexa Marketplace",'
+        '"short_name":"Imovexa",'
+        '"description":"Find properties and vehicles across Cameroon.",'
+        '"start_url":"/","scope":"/","display":"standalone",'
+        '"background_color":"#f8fafc","theme_color":"#1e3a8a",'
+        '"icons":[]'
+        '}'
+    )
+    return HttpResponse(content, content_type='application/manifest+json')
+
+
+def service_worker_view(request):
+    try:
+        worker_path = settings.BASE_DIR / 'static' / 'service-worker.js'
+        content = worker_path.read_text(encoding='utf-8')
+    except OSError:
+        content = "self.addEventListener('fetch', function () {});"
+    return HttpResponse(content, content_type='application/javascript')

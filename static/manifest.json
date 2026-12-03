@@ -1,0 +1,11 @@
+{
+  "name": "Imovexa Marketplace",
+  "short_name": "Imovexa",
+  "description": "Find properties and vehicles across Cameroon.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e3a8a",
+  "icons": []
+}

@@ -37,7 +37,7 @@ class LocationAdmin(admin.ModelAdmin):
 
 @admin.register(Listing)
 class ListingAdmin(admin.ModelAdmin):
-    list_display = ('reference_code', 'title', 'coordinator', 'category', 'subcategory', 'price', 'listing_type', 'status', 'sale_review_status', 'is_featured', 'created_at')
+    list_display = ('reference_code', 'title', 'coordinator', 'category', 'subcategory', 'price', 'listing_type', 'status', 'sale_review_status', 'verification_status', 'is_featured', 'created_at')
     list_filter = ('status', 'listing_type', 'sale_review_status', 'is_featured', 'category', 'location__city')
     search_fields = ('title', 'reference_code', 'description', 'location__quarter_or_neighborhood')
     inlines = [ListingImageInline, ListingDocumentInline]

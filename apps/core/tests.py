@@ -1,6 +1,14 @@
+import os
+import subprocess
+import sys
 from django.conf import settings
-from django.test import Client, TestCase
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+from django.core import mail
+from apps.core.models import ActivityLog
+from apps.core.network import get_client_ip
+from django.core.cache import cache
+from unittest.mock import patch
 
 
 class LanguageSwitcherTests(TestCase):
@@ -39,3 +47,151 @@ class LanguageSwitcherTests(TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(resp['Location'], '/')
         self.assertIn('no-store', resp['Cache-Control'])
+
+
+class ProductionSettingsTests(SimpleTestCase):
+    def _settings_process(self, **environment):
+        child_environment = os.environ.copy()
+        for key in ('DJANGO_DEBUG', 'DJANGO_SECRET_KEY', 'DJANGO_ALLOWED_HOSTS'):
+            child_environment.pop(key, None)
+        child_environment.update(environment)
+        return subprocess.run(
+            [
+                sys.executable,
+                '-c',
+                'from imovexa_project import settings; '
+                'print(settings.DEBUG, settings.SECURE_SSL_REDIRECT, '
+                'settings.SESSION_COOKIE_SECURE, settings.CSRF_COOKIE_SECURE)',
+            ],
+            cwd=settings.BASE_DIR,
+            env=child_environment,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_missing_production_secret_fails_closed_by_default(self):
+        result = self._settings_process()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Set DJANGO_SECRET_KEY', result.stderr)
+
+    def test_production_settings_default_to_secure_values(self):
+        result = self._settings_process(
+            DJANGO_SECRET_KEY='x' * 50,
+            DJANGO_ALLOWED_HOSTS='market.example.com',
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), 'False True True True')
+
+
+class TrustedClientIpTests(SimpleTestCase):
+    def setUp(self):
+        self.request_factory = RequestFactory()
+
+    @override_settings(TRUSTED_PROXY_IPS=[])
+    def test_untrusted_forwarded_header_is_ignored(self):
+        request = self.request_factory.get(
+            '/',
+            HTTP_X_FORWARDED_FOR='203.0.113.25',
+            REMOTE_ADDR='198.51.100.10',
+        )
+        self.assertEqual(get_client_ip(request), '198.51.100.10')
+
+    @override_settings(TRUSTED_PROXY_IPS=['10.0.0.0/8'])
+    def test_forwarded_chain_is_walked_through_trusted_proxies(self):
+        request = self.request_factory.get(
+            '/',
+            HTTP_X_FORWARDED_FOR='203.0.113.25, 10.1.2.3',
+            REMOTE_ADDR='10.1.2.4',
+        )
+        self.assertEqual(get_client_ip(request), '203.0.113.25')
+
+    @override_settings(TRUSTED_PROXY_IPS=['10.0.0.0/8'])
+    def test_malformed_forwarded_header_falls_back_to_peer(self):
+        request = self.request_factory.get(
+            '/',
+            HTTP_X_FORWARDED_FOR='not-an-ip',
+            REMOTE_ADDR='10.1.2.4',
+        )
+        self.assertEqual(get_client_ip(request), '10.1.2.4')
+
+
+class ActivityLogClientIpTests(TestCase):
+    def test_log_uses_trusted_client_ip_resolution(self):
+        request = RequestFactory().get(
+            '/',
+            HTTP_X_FORWARDED_FOR='203.0.113.25',
+            REMOTE_ADDR='198.51.100.10',
+        )
+        log = ActivityLog.log(actor=None, action='TEST_IP', request=request)
+        self.assertEqual(log.ip_address, '198.51.100.10')
+
+
+@override_settings(
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    IMOVEXA_SUPPORT_EMAIL='support@example.com',
+)
+class ContactFormTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_valid_contact_form_sends_support_email_and_redirects(self):
+        response = self.client.post(
+            reverse('core:contact'),
+            {
+                'name': 'Marie Dupont',
+                'email': 'marie@example.com',
+                'phone': '',
+                'subject': 'Property question',
+                'message': 'Please contact me about your services.',
+                'website': '',
+            },
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Your message has been sent to our support team.')
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(mail.outbox[0].to, ['support@example.com'])
+        self.assertEqual(mail.outbox[0].reply_to, ['marie@example.com'])
+        self.assertIn('Please contact me about your services.', mail.outbox[0].body)
+        self.assertEqual(mail.outbox[1].to, ['marie@example.com'])
+        self.assertEqual(mail.outbox[1].reply_to, ['support@example.com'])
+        self.assertIn('We received your message', mail.outbox[1].body)
+
+    def test_contact_form_requires_a_reply_channel_and_rejects_spam_honeypot(self):
+        base_data = {
+            'name': 'Automated sender',
+            'email': '',
+            'phone': '',
+            'subject': 'Question',
+            'message': 'Please contact me about your services.',
+        }
+        no_contact = self.client.post(reverse('core:contact'), base_data)
+        self.assertEqual(no_contact.status_code, 200)
+        self.assertContains(no_contact, 'Provide an email address or phone number')
+
+        base_data.update({'phone': '+237 670 00 00 00', 'website': 'spam.example'})
+        spam = self.client.post(reverse('core:contact'), base_data)
+        self.assertEqual(spam.status_code, 200)
+        self.assertContains(spam, 'This message could not be accepted.')
+        self.assertEqual(mail.outbox, [])
+
+    @patch('apps.core.views.deliver_notification_email', return_value=False)
+    def test_delivery_failure_is_visible_and_preserves_form_values(self, deliver_email):
+        response = self.client.post(
+            reverse('core:contact'),
+            {
+                'name': 'Jean Paul',
+                'email': '',
+                'phone': '+237 670 00 00 00',
+                'subject': 'Support request',
+                'message': 'I need help with my account.',
+                'website': '',
+            },
+        )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertContains(response, 'We could not deliver your message right now', status_code=503)
+        self.assertEqual(response.context['form']['name'].value(), 'Jean Paul')
+        deliver_email.assert_called_once()

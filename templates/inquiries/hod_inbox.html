@@ -77,7 +77,6 @@
               <tr>
                 <td>
                   <strong class="d-block">{{ inq.customer_name }}</strong>
-                  <small class="text-muted"><code>{{ inq.reference_number }}</code></small>
                 </td>
                 <td class="small">
                   <div><i class="bi bi-telephone me-1"></i>{{ inq.customer_phone }}</div>
@@ -87,7 +86,7 @@
                   <a href="{% url 'catalog:listing_detail' inq.listing.slug %}" class="text-dark fw-semibold text-decoration-none d-block text-truncate" style="max-width: 200px;" target="_blank">
                     {{ inq.listing.display_title }}
                   </a>
-                  <span class="text-muted small">{{ inq.listing.location.quarter_or_neighborhood }} ({{ inq.listing.reference_code }})</span>
+                  <span class="text-muted small">{{ inq.listing.location.quarter_or_neighborhood }}, {{ inq.listing.location.city }}</span>
                 </td>
                 <td class="small">
                   {% if inq.assigned_to %}

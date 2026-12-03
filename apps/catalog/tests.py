@@ -1,8 +1,20 @@
+import io
+from pathlib import Path
+from PIL import Image
+from pypdf import PdfWriter
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, Client
 from django.urls import reverse
+from django.core.exceptions import ValidationError
 from apps.accounts.models import CustomUser
-from apps.catalog.models import Category, SubCategory, Location, Listing, ListingDocument
+from apps.catalog.models import (
+    Category, SubCategory, Location, Listing, ListingDocument,
+    ListingFavorite, SavedSearch, MarketplaceAnalyticsEvent,
+)
+from apps.catalog.forms import ListingDocumentsUploadForm, ListingPhotosUploadForm
+from apps.inquiries.models import Inquiry, Appointment, InquiryMessage
+from django.utils import timezone
+from datetime import timedelta
 
 
 class CatalogMarketplaceAndPermissionsTests(TestCase):
@@ -118,11 +130,20 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
         self.assertNotContains(response, 'Rented House in Chirak')
 
     def test_rented_listings_excluded_from_public_search(self):
-        """Listings marked as RENTED are excluded from public available search."""
+        """Listings marked as RENTED are excluded from public available search, and reference codes are hidden."""
         response = self.client.get(reverse('catalog:search'), {'location': 'Chirak'})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'IMX-TEST-001')
+        self.assertContains(response, 'House for Rent in Chirak')
+        self.assertNotContains(response, 'Rented House in Chirak')
+        self.assertNotContains(response, 'IMX-TEST-001')
         self.assertNotContains(response, 'IMX-TEST-003')
+
+        detail_resp = self.client.get(reverse('catalog:listing_detail', kwargs={'slug': self.listing_chirak.slug}))
+        self.assertEqual(detail_resp.status_code, 200)
+        self.assertNotContains(detail_resp, 'IMX-TEST-001')
+        # Fallback map coordinates are always provided as unlocalized floats
+        self.assertContains(detail_resp, '4.062000')
+        self.assertContains(detail_resp, '9.734000')
 
     def test_coordinator_cannot_edit_other_coordinators_listing(self):
         """
@@ -145,6 +166,93 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
         response = self.client.get(reverse('catalog:coordinator_listing_edit', kwargs={'listing_id': self.listing_chirak.id}))
         self.assertEqual(response.status_code, 200)
 
+    def test_listing_rejects_subcategory_from_another_category(self):
+        vehicle_category = Category.objects.create(
+            name='Cars',
+            category_type=Category.CategoryType.VEHICLE,
+        )
+        listing = Listing.objects.get(pk=self.listing_chirak.pk)
+        listing.category = vehicle_category
+
+        with self.assertRaises(ValidationError) as error:
+            listing.full_clean()
+
+        self.assertIn('subcategory', error.exception.message_dict)
+
+    def test_listing_rejects_invalid_price_and_location_coordinates(self):
+        listing = Listing.objects.get(pk=self.listing_chirak.pk)
+        listing.price = 0
+        with self.assertRaises(ValidationError) as error:
+            listing.full_clean()
+        self.assertIn('price', error.exception.message_dict)
+
+        location = listing.location
+        location.latitude = 91
+        with self.assertRaises(ValidationError) as error:
+            location.full_clean()
+        self.assertIn('latitude', error.exception.message_dict)
+
+    def test_delete_confirmation_archives_listing_and_keeps_history(self):
+        inquiry = Inquiry.objects.create(
+            listing=self.listing_chirak,
+            customer_name='Archive Client',
+            customer_phone='+237 699 00 00 00',
+            message='Please retain this inquiry.',
+        )
+        appointment = Appointment.objects.create(
+            inquiry=inquiry,
+            listing=self.listing_chirak,
+            requested_date=timezone.localdate() + timedelta(days=2),
+            requested_time='Morning (08:30 - 11:30)',
+        )
+        self.client.force_login(self.coord_a)
+        url = reverse('catalog:coordinator_listing_delete', kwargs={'listing_id': self.listing_chirak.id})
+
+        confirmation = self.client.get(url)
+        self.assertEqual(confirmation.status_code, 200)
+        self.assertContains(confirmation, 'Archive Listing?')
+
+        response = self.client.post(url)
+        self.assertRedirects(response, reverse('catalog:coordinator_listings'))
+        self.listing_chirak.refresh_from_db()
+        self.assertEqual(self.listing_chirak.status, Listing.Status.ARCHIVED)
+        self.assertTrue(Inquiry.objects.filter(pk=inquiry.pk, listing=self.listing_chirak).exists())
+        self.assertTrue(Appointment.objects.filter(pk=appointment.pk, listing=self.listing_chirak).exists())
+
+    def test_hard_deleting_listing_preserves_inquiry_and_appointment_rows(self):
+        inquiry = Inquiry.objects.create(
+            listing=self.listing_chirak,
+            customer_name='Historical Client',
+            customer_phone='+237 699 00 00 01',
+            message='Keep this conversation.',
+        )
+        message = InquiryMessage.objects.create(
+            inquiry=inquiry,
+            message_text='Follow-up recorded.',
+        )
+        appointment = Appointment.objects.create(
+            inquiry=inquiry,
+            listing=self.listing_chirak,
+            requested_date=timezone.localdate() + timedelta(days=2),
+            requested_time='Afternoon (12:00 - 15:00)',
+        )
+        listing_title = self.listing_chirak.title
+        listing_reference = self.listing_chirak.reference_code
+
+        self.listing_chirak.delete()
+
+        inquiry.refresh_from_db()
+        appointment.refresh_from_db()
+        self.assertIsNone(inquiry.listing)
+        self.assertIsNone(appointment.listing)
+        self.assertEqual(inquiry.listing_title, listing_title)
+        self.assertEqual(inquiry.listing_reference, listing_reference)
+        self.assertEqual(appointment.listing_title, listing_title)
+        self.assertEqual(appointment.listing_reference, listing_reference)
+        self.assertTrue(InquiryMessage.objects.filter(pk=message.pk).exists())
+        self.assertIn(listing_reference, str(inquiry))
+        self.assertIn(listing_title, str(appointment))
+
     def test_listing_views_only_increment_on_detail_open(self):
         """Views increment only when a visitor opens the listing details, not on search/home or owner/HOD visits."""
         self.client.get(reverse('catalog:search'), {'location': 'Chirak'})
@@ -162,6 +270,301 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
         self.client.get(reverse('catalog:listing_detail', kwargs={'slug': self.listing_chirak.slug}))
         self.listing_chirak.refresh_from_db()
         self.assertEqual(self.listing_chirak.views_count, 1)
+
+    def test_exact_coordinates_are_hidden_from_public_map_and_link(self):
+        location = self.listing_chirak.location
+        location.latitude = '4.123456'
+        location.longitude = '9.876543'
+        location.is_exact_address_hidden = True
+        location.street_address = 'Private Street 12'
+        location.save()
+
+        response = self.client.get(reverse('catalog:listing_detail', kwargs={'slug': self.listing_chirak.slug}))
+        self.assertNotContains(response, '4.123456')
+        self.assertNotContains(response, '9.876543')
+        self.assertNotContains(response, 'Private Street 12')
+        self.assertContains(response, '4.062000')
+        self.assertContains(response, '9.734000')
+        self.assertContains(response, 'query=4.062000,9.734000')
+
+        location.is_exact_address_hidden = False
+        location.save(update_fields=['is_exact_address_hidden'])
+        public_response = self.client.get(reverse('catalog:listing_detail', kwargs={'slug': self.listing_chirak.slug}))
+        self.assertContains(public_response, '4.123456')
+        self.assertContains(public_response, '9.876543')
+
+    def test_map_content_uses_text_nodes_for_untrusted_listing_content(self):
+        self.listing_chirak.title = '<img src=x onerror=alert(1)>'
+        self.listing_chirak.location.nearby_landmark = '<svg onload=alert(1)>'
+        self.listing_chirak.location.save(update_fields=['nearby_landmark'])
+        self.listing_chirak.save(update_fields=['title'])
+
+        response = self.client.get(reverse('catalog:listing_detail', kwargs={'slug': self.listing_chirak.slug}))
+        self.assertNotContains(response, '<img src=x onerror=alert(1)>')
+        self.assertNotContains(response, '<svg onload=alert(1)>')
+        javascript = (Path(__file__).resolve().parents[2] / 'static' / 'js' / 'main.js').read_text(encoding='utf-8')
+        self.assertIn('popupTitle.textContent = title ||', javascript)
+        self.assertIn('location.textContent = address ||', javascript)
+        self.assertNotIn('container.innerHTML', javascript)
+
+    def test_feature_toggle_requires_post(self):
+        self.client.force_login(self.hod)
+        url = reverse('catalog:hod_listing_feature_toggle', kwargs={'listing_id': self.listing_chirak.id})
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 405)
+        self.listing_chirak.refresh_from_db()
+        self.assertFalse(self.listing_chirak.is_featured)
+
+        response = self.client.post(url)
+        self.assertRedirects(response, reverse('catalog:hod_all_listings'))
+        self.listing_chirak.refresh_from_db()
+        self.assertTrue(self.listing_chirak.is_featured)
+
+    def test_property_filters_return_matching_furnished_parking_listings(self):
+        self.listing_chirak.is_furnished = True
+        self.listing_chirak.has_parking = True
+        self.listing_chirak.bathrooms = 2
+        self.listing_chirak.surface_area_sqm = 180
+        self.listing_chirak.save()
+
+        response = self.client.get(reverse('catalog:search'), {
+            'bathrooms': '2',
+            'surface_min': '150',
+            'furnished': '1',
+            'parking': '1',
+        })
+        self.assertContains(response, 'House for Rent in Chirak')
+        self.assertNotContains(response, 'Apartment in Bonapriso')
+
+    def test_vehicle_filters_filter_make_model_year_mileage_and_drivetrain(self):
+        vehicle_category = Category.objects.create(
+            name='Vehicles',
+            category_type=Category.CategoryType.VEHICLE,
+        )
+        vehicle_subcategory = SubCategory.objects.create(
+            category=vehicle_category,
+            name='SUV',
+        )
+        loc = Location.objects.create(
+            quarter_or_neighborhood='Akwa',
+            city='Douala',
+        )
+        Listing.objects.create(
+            reference_code='IMX-VEHICLE-001',
+            title='Toyota RAV4',
+            coordinator=self.coord_a,
+            category=vehicle_category,
+            subcategory=vehicle_subcategory,
+            location=loc,
+            listing_type=Listing.TransactionType.SALE,
+            price=18000000,
+            status=Listing.Status.AVAILABLE,
+            sale_review_status=Listing.SaleReviewStatus.APPROVED,
+            vehicle_make='Toyota',
+            vehicle_model='RAV4',
+            vehicle_year=2022,
+            mileage_km=35000,
+            transmission=Listing.Transmission.AUTOMATIC,
+            fuel_type=Listing.FuelType.PETROL,
+            description='Toyota RAV4 for sale.',
+        )
+
+        response = self.client.get(reverse('catalog:search'), {
+            'make': 'Toyota',
+            'model': 'RAV4',
+            'year_min': '2021',
+            'year_max': '2023',
+            'mileage_max': '40000',
+            'transmission': 'AUTO',
+            'fuel_type': 'PETROL',
+        })
+        self.assertContains(response, 'Toyota RAV4')
+
+    def test_hod_verification_and_availability_confirmation_are_visible(self):
+        url = reverse(
+            'catalog:hod_listing_verification',
+            kwargs={'listing_id': self.listing_chirak.id},
+        )
+        self.client.force_login(self.hod)
+        response = self.client.post(url, {'decision': 'verify'})
+        self.assertRedirects(response, reverse('catalog:hod_all_listings'))
+
+        self.listing_chirak.refresh_from_db()
+        self.assertEqual(
+            self.listing_chirak.verification_status,
+            Listing.VerificationStatus.VERIFIED,
+        )
+        self.assertEqual(self.listing_chirak.verified_by, self.hod)
+
+        detail = self.client.get(reverse(
+            'catalog:listing_detail',
+            kwargs={'slug': self.listing_chirak.slug},
+        ))
+        self.assertContains(detail, 'Verified Listing')
+
+        status_url = reverse(
+            'catalog:coordinator_listing_status',
+            kwargs={'listing_id': self.listing_chirak.id},
+        )
+        response = self.client.post(status_url, {'status': 'AVAILABLE'})
+        self.assertEqual(response.status_code, 302)
+        self.listing_chirak.refresh_from_db()
+        self.assertIsNotNone(self.listing_chirak.availability_confirmed_at)
+        self.assertEqual(self.listing_chirak.availability_confirmed_by, self.hod)
+
+    def test_rental_cost_breakdown_is_shown_on_detail_page(self):
+        self.listing_chirak.rental_deposit = 170000
+        self.listing_chirak.rental_agency_fee = 85000
+        self.listing_chirak.rental_service_charge = 25000
+        self.listing_chirak.rental_utility_charge = 30000
+        self.listing_chirak.save()
+
+        response = self.client.get(reverse(
+            'catalog:listing_detail',
+            kwargs={'slug': self.listing_chirak.slug},
+        ))
+        self.assertContains(response, 'Rental Cost Breakdown')
+        self.assertContains(response, 'Security / Advance Deposit')
+        self.assertContains(response, 'Agency Fee')
+
+    def test_radius_discovery_finds_nearby_listing(self):
+        location = self.listing_chirak.location
+        location.latitude = 4.051056
+        location.longitude = 9.767868
+        location.save(update_fields=['latitude', 'longitude'])
+
+        response = self.client.get(reverse('catalog:search'), {
+            'lat': '4.052000',
+            'lng': '9.768000',
+            'radius': '5',
+        })
+        self.assertContains(response, 'House for Rent in Chirak')
+        self.assertNotContains(response, 'Apartment in Bonapriso')
+
+    def test_favourite_toggle_is_authenticated_persistent_and_duplicate_safe(self):
+        url = reverse(
+            'catalog:favorite_toggle',
+            kwargs={'listing_id': self.listing_chirak.id},
+        )
+        anonymous = self.client.post(url)
+        self.assertEqual(anonymous.status_code, 302)
+        self.assertIn('accounts/login', anonymous['Location'])
+
+        self.client.force_login(self.coord_a)
+        first = self.client.post(url)
+        self.assertEqual(first.status_code, 302)
+        self.assertTrue(ListingFavorite.objects.filter(
+            user=self.coord_a,
+            listing=self.listing_chirak,
+        ).exists())
+
+        second = self.client.post(url)
+        self.assertFalse(ListingFavorite.objects.filter(
+            user=self.coord_a,
+            listing=self.listing_chirak,
+        ).exists())
+
+    def test_saved_search_create_run_toggle_and_alert_filter(self):
+        self.client.force_login(self.coord_a)
+        response = self.client.post(reverse('catalog:saved_search_create'), {
+            'name': 'Chirak rentals',
+            'location': 'Chirak',
+            'type': 'RENT',
+            'bedrooms': '2',
+        })
+        self.assertEqual(response.status_code, 302)
+        saved = SavedSearch.objects.get(user=self.coord_a)
+        self.assertEqual(saved.filters['location'], 'Chirak')
+
+        response = self.client.post(reverse('catalog:saved_searches'), {
+            'search_id': saved.id,
+            'action': 'toggle',
+        })
+        saved.refresh_from_db()
+        self.assertFalse(saved.is_active)
+
+        response = self.client.post(reverse('catalog:saved_searches'), {
+            'search_id': saved.id,
+            'action': 'run',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('location=Chirak', response['Location'])
+
+    def test_listing_comparison_uses_session_and_limits_four_items(self):
+        for listing in (self.listing_chirak, self.listing_bonapriso, self.listing_rented):
+            self.client.post(reverse(
+                'catalog:comparison_toggle',
+                kwargs={'listing_id': listing.id},
+            ))
+
+        comparison = self.client.get(reverse('catalog:comparison'))
+        self.assertEqual(comparison.status_code, 200)
+        self.assertContains(comparison, 'House for Rent in Chirak')
+        self.assertContains(comparison, 'Apartment in Bonapriso')
+        self.assertNotContains(comparison, 'Rented House in Chirak')
+
+    def test_marketplace_analytics_events_record_search_and_detail_view(self):
+        self.client.get(reverse('catalog:search'), {'location': 'Chirak'})
+        self.client.get(reverse(
+            'catalog:listing_detail',
+            kwargs={'slug': self.listing_chirak.slug},
+        ))
+        self.assertTrue(MarketplaceAnalyticsEvent.objects.filter(
+            event_type=MarketplaceAnalyticsEvent.EventType.SEARCH,
+        ).exists())
+        self.assertTrue(MarketplaceAnalyticsEvent.objects.filter(
+            event_type=MarketplaceAnalyticsEvent.EventType.LISTING_VIEW,
+            listing=self.listing_chirak,
+        ).exists())
+
+    def test_sitemap_and_robots_are_available(self):
+        sitemap = self.client.get(reverse('catalog:sitemap'))
+        self.assertEqual(sitemap.status_code, 200)
+        self.assertEqual(sitemap['Content-Type'], 'application/xml')
+        self.assertContains(sitemap, 'listing/')
+
+        robots = self.client.get(reverse('catalog:robots'))
+        self.assertEqual(robots.status_code, 200)
+        self.assertContains(robots, 'Sitemap:')
+        self.assertContains(robots, 'Disallow: /admin/')
+
+    def test_pwa_manifest_and_service_worker_are_available(self):
+        manifest = self.client.get('/static/manifest.json')
+        self.assertEqual(manifest.status_code, 200)
+        worker = self.client.get('/static/service-worker.js')
+        self.assertEqual(worker.status_code, 200)
+
+    def test_upload_forms_verify_and_sanitize_file_contents(self):
+        image_buffer = io.BytesIO()
+        Image.new('RGB', (2, 2), color='blue').save(image_buffer, format='PNG')
+        valid_photo = SimpleUploadedFile('photo.png', image_buffer.getvalue(), content_type='image/png')
+        photo_form = ListingPhotosUploadForm(files={'photos': [valid_photo]})
+        self.assertTrue(photo_form.is_valid(), photo_form.errors)
+        sanitized_photo = photo_form.cleaned_data['photos'][0]
+        self.assertTrue(sanitized_photo.name.endswith('.png'))
+        sanitized_photo.seek(0)
+        with Image.open(sanitized_photo) as image:
+            self.assertEqual(image.format, 'PNG')
+
+        svg_photo = SimpleUploadedFile('photo.jpg', b'<svg xmlns="http://www.w3.org/2000/svg"></svg>')
+        self.assertFalse(ListingPhotosUploadForm(files={'photos': [svg_photo]}).is_valid())
+
+        invalid_pdf = SimpleUploadedFile(
+            'ownership.pdf',
+            b'%PDF-1.4\nthis is not a valid PDF\n%%EOF\n',
+        )
+        self.assertFalse(ListingDocumentsUploadForm(files={'documents': [invalid_pdf]}).is_valid())
+
+        pdf_buffer = io.BytesIO()
+        pdf_writer = PdfWriter()
+        pdf_writer.add_blank_page(width=72, height=72)
+        pdf_writer.write(pdf_buffer)
+        valid_pdf = SimpleUploadedFile(
+            'ownership.pdf', pdf_buffer.getvalue(), content_type='application/pdf',
+        )
+        document_form = ListingDocumentsUploadForm(files={'documents': [valid_pdf]})
+        self.assertTrue(document_form.is_valid(), document_form.errors)
 
     def test_sale_listing_requires_documents_and_admin_approval(self):
         """For Sale listings require supporting documents and HOD approval before appearing publicly."""
@@ -187,7 +590,15 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
         self.assertFalse(Listing.objects.filter(title='Titled Villa For Sale').exists())
 
         # With supporting document -> created as PENDING and hidden from public
-        doc_file = SimpleUploadedFile('land_title.pdf', b'%PDF-1.4 fake pdf content', content_type='application/pdf')
+        pdf_buffer = io.BytesIO()
+        pdf_writer = PdfWriter()
+        pdf_writer.add_blank_page(width=72, height=72)
+        pdf_writer.write(pdf_buffer)
+        doc_file = SimpleUploadedFile(
+            'land_title.pdf',
+            pdf_buffer.getvalue(),
+            content_type='application/pdf',
+        )
         with_doc_resp = self.client.post(reverse('catalog:coordinator_listing_create'), {
             **base_payload,
             'documents': doc_file,

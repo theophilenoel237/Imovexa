@@ -21,6 +21,12 @@
 
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
+    {% if listing_form.non_field_errors %}
+      <div class="alert alert-danger">{{ listing_form.non_field_errors }}</div>
+    {% endif %}
+    {% if location_form.non_field_errors %}
+      <div class="alert alert-danger">{{ location_form.non_field_errors }}</div>
+    {% endif %}
 
     <div class="row g-4">
       <!-- Left Column: Core Details, Dynamic Specs & Location -->
@@ -104,6 +110,35 @@
           </div>
         </div>
 
+        {% if listing_form.instance.listing_type == 'RENT' or not listing_form.instance.pk %}
+        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+          <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-calculator me-2"></i>{% trans "Transparent Rental Cost Breakdown" %}</h5>
+          <p class="small text-muted">{% trans "Add any known one-time or recurring charges. Leave unknown charges blank rather than hiding them." %}</p>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">{{ listing_form.rental_deposit.label }}</label>
+              {{ listing_form.rental_deposit }}
+              {% if listing_form.rental_deposit.errors %}<div class="text-danger small">{{ listing_form.rental_deposit.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">{{ listing_form.rental_agency_fee.label }}</label>
+              {{ listing_form.rental_agency_fee }}
+              {% if listing_form.rental_agency_fee.errors %}<div class="text-danger small">{{ listing_form.rental_agency_fee.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">{{ listing_form.rental_service_charge.label }}</label>
+              {{ listing_form.rental_service_charge }}
+              {% if listing_form.rental_service_charge.errors %}<div class="text-danger small">{{ listing_form.rental_service_charge.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-muted">{{ listing_form.rental_utility_charge.label }}</label>
+              {{ listing_form.rental_utility_charge }}
+              {% if listing_form.rental_utility_charge.errors %}<div class="text-danger small">{{ listing_form.rental_utility_charge.errors }}</div>{% endif %}
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
         <!-- 2. Dynamic Category Specifics -->
         <!-- Residential Property Specs Section -->
         <div id="property-specs-section" class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
@@ -124,6 +159,7 @@
             <div class="col-md-3 col-6">
               <label class="form-label small fw-bold text-muted">{% trans "Surface Area (m²)" %}</label>
               {{ listing_form.surface_area_sqm }}
+              {% if listing_form.surface_area_sqm.errors %}<div class="text-danger small">{{ listing_form.surface_area_sqm.errors }}</div>{% endif %}
             </div>
           </div>
           <div class="mb-3">
@@ -173,6 +209,7 @@
             <div class="col-md-4">
               <label class="form-label small fw-bold text-muted">{% trans "Year" %}</label>
               {{ listing_form.vehicle_year }}
+              {% if listing_form.vehicle_year.errors %}<div class="text-danger small">{{ listing_form.vehicle_year.errors }}</div>{% endif %}
             </div>
           </div>
           <div class="row g-3 mb-3">
@@ -202,6 +239,7 @@
             <div class="col-md-6">
               <label class="form-label small fw-bold text-muted">{% trans "Land Area (m²)" %}</label>
               {{ listing_form.land_size_sqm }}
+              {% if listing_form.land_size_sqm.errors %}<div class="text-danger small">{{ listing_form.land_size_sqm.errors }}</div>{% endif %}
             </div>
             <div class="col-md-6">
               <label class="form-label small fw-bold text-muted">{% trans "Zoning / Usage Type" %}</label>
@@ -256,10 +294,12 @@
             <div class="col-md-6">
               <label class="form-label small fw-bold text-muted">{% trans "Latitude" %} ({% trans "Optional" %})</label>
               {{ location_form.latitude }}
+              {% if location_form.latitude.errors %}<div class="text-danger small">{{ location_form.latitude.errors }}</div>{% endif %}
             </div>
             <div class="col-md-6">
               <label class="form-label small fw-bold text-muted">{% trans "Longitude" %} ({% trans "Optional" %})</label>
               {{ location_form.longitude }}
+              {% if location_form.longitude.errors %}<div class="text-danger small">{{ location_form.longitude.errors }}</div>{% endif %}
             </div>
           </div>
 

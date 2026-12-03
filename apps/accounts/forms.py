@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth import authenticate
 from django.contrib.auth.forms import PasswordChangeForm
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from .models import CustomUser, PlanSubscription, CoordinatorMessage
 
@@ -8,7 +9,7 @@ from .models import CustomUser, PlanSubscription, CoordinatorMessage
 class CoordinatorRegistrationForm(forms.ModelForm):
     """
     Registration form for prospective listing coordinators.
-    Role is strictly hardcoded to COORDINATOR and status to PENDING_APPROVAL.
+    Role is strictly hardcoded to COORDINATOR and activated immediately.
     """
     password = forms.CharField(
         label=_("Password"),
@@ -22,7 +23,7 @@ class CoordinatorRegistrationForm(forms.ModelForm):
 
     class Meta:
         model = CustomUser
-        fields = ['full_name', 'email', 'phone_number', 'whatsapp_number', 'agency_name', 'bio']
+        fields = ['full_name', 'email', 'phone_number', 'whatsapp_number', 'agency_name', 'bio', 'avatar']
         widgets = {
             'full_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. John Doe')}),
             'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'name@example.com'}),
@@ -30,6 +31,7 @@ class CoordinatorRegistrationForm(forms.ModelForm):
             'whatsapp_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. +237 6XX XX XX XX'}),
             'agency_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('Agency / Branch name (optional)')}),
             'bio': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': _('Brief description of your real estate or automotive experience (optional)')}),
+            'avatar': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
         }
 
     def clean_email(self):
@@ -51,10 +53,13 @@ class CoordinatorRegistrationForm(forms.ModelForm):
     def save(self, commit=True):
         user = super().save(commit=False)
         user.set_password(self.cleaned_data['password'])
-        # Security: Force role and pending status
+        # Security: Force role to COORDINATOR and auto-activate without HOD approval
+        now = timezone.now()
         user.role = CustomUser.Role.COORDINATOR
-        user.status = CustomUser.Status.PENDING_APPROVAL
-        user.is_approved = False
+        user.status = CustomUser.Status.ACTIVE
+        user.is_approved = True
+        user.approved_at = now
+        user.trial_started_at = now
         user.is_staff = False
         user.is_superuser = False
         if commit:
@@ -126,7 +131,7 @@ class UserProfileForm(forms.ModelForm):
             'whatsapp_number': forms.TextInput(attrs={'class': 'form-control'}),
             'agency_name': forms.TextInput(attrs={'class': 'form-control'}),
             'bio': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
-            'avatar': forms.FileInput(attrs={'class': 'form-control'}),
+            'avatar': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
         }
 
     def clean_email(self):
@@ -140,17 +145,49 @@ class UserProfileForm(forms.ModelForm):
 
 class CoordinatorApprovalActionForm(forms.Form):
     """HOD action form for coordinators (Approve / Reject / Suspend / Reactivate)."""
-    ACTION_CHOICES = [
-        ('approve', _('Approve Account')),
-        ('reject', _('Reject Application')),
-        ('suspend', _('Suspend Account')),
-        ('reactivate', _('Reactivate Account')),
-    ]
-    action = forms.ChoiceField(choices=ACTION_CHOICES, widget=forms.Select(attrs={'class': 'form-select'}))
+    ACTION_LABELS = {
+        'approve': _('Approve Account'),
+        'reject': _('Reject Application'),
+        'suspend': _('Suspend Account'),
+        'reactivate': _('Reactivate Account'),
+    }
+    action = forms.ChoiceField(
+        choices=list(ACTION_LABELS.items()),
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
     reason = forms.CharField(
         required=False,
         widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': _('Reason or note (optional for approval, recommended for rejection/suspension)')})
     )
+
+    def __init__(self, *args, target=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if target is None:
+            choices = list(self.ACTION_LABELS.items())
+        elif target.is_hod:
+            choices = []
+        elif target.is_coordinator:
+            choices = []
+            if not target.is_approved or target.status in (
+                CustomUser.Status.PENDING_APPROVAL,
+                CustomUser.Status.REJECTED,
+            ):
+                choices.append(('approve', self.ACTION_LABELS['approve']))
+                if target.status == CustomUser.Status.PENDING_APPROVAL:
+                    choices.append(('reject', self.ACTION_LABELS['reject']))
+            elif target.status == CustomUser.Status.ACTIVE:
+                choices.append(('suspend', self.ACTION_LABELS['suspend']))
+            elif target.status == CustomUser.Status.SUSPENDED:
+                choices.append(('reactivate', self.ACTION_LABELS['reactivate']))
+        elif target.is_support_staff:
+            choices = []
+            if target.is_active and target.status == CustomUser.Status.ACTIVE:
+                choices.append(('suspend', self.ACTION_LABELS['suspend']))
+            elif target.is_active and target.status == CustomUser.Status.SUSPENDED:
+                choices.append(('reactivate', self.ACTION_LABELS['reactivate']))
+        else:
+            choices = []
+        self.fields['action'].choices = choices
 
 
 class SubscriptionRequestForm(forms.ModelForm):

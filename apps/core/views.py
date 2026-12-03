@@ -1,11 +1,16 @@
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.contrib import messages
 from django.conf import settings
-from django.http import HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseRedirect
 from django.utils import translation
+from django.utils.translation import gettext as _
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from apps.accounts.permissions import hod_required
+from apps.core.notifications import deliver_notification_email
+from apps.core.network import get_client_ip
+from apps.core.rate_limit import is_rate_limited, rate_limit_key, record_rate_limit_attempt
+from .forms import ContactForm
 from .models import ActivityLog
 
 
@@ -66,8 +71,65 @@ def faq_view(request):
 def contact_view(request):
     """Platform Contact and Support Information."""
     if request.method == 'POST':
-        messages.success(request, "Thank you for reaching out! Our team will contact you shortly.")
-    return render(request, 'core/contact.html')
+        client_ip = get_client_ip(request) or 'unknown'
+        contact_key = rate_limit_key('public-contact', client_ip)
+        if is_rate_limited(contact_key, 5):
+            return HttpResponse(
+                _("Too many messages have been sent from this connection. Please try again later."),
+                status=429,
+            )
+        record_rate_limit_attempt(contact_key, 10 * 60)
+
+        form = ContactForm(request.POST)
+        if form.is_valid():
+            contact = form.cleaned_data
+            body = _(
+                "A new message was submitted through the Imovexa contact form.\n\n"
+                "Name: %(name)s\nEmail: %(email)s\nPhone: %(phone)s\n\n"
+                "Message:\n%(message)s"
+            ) % {
+                'name': contact['name'],
+                'email': contact.get('email') or _("Not provided"),
+                'phone': contact.get('phone') or _("Not provided"),
+                'message': contact['message'],
+            }
+            delivered = deliver_notification_email(
+                subject=_("Imovexa contact request: %(subject)s") % {'subject': contact['subject']},
+                body=body,
+                recipients=[settings.IMOVEXA_SUPPORT_EMAIL],
+                reply_to=contact.get('email') or None,
+            )
+            if delivered:
+                messages.success(request, _("Thank you for contacting Imovexa. Your message has been sent to our support team."))
+                if contact.get('email'):
+                    acknowledgement = _(
+                        "Hello %(name)s,\n\n"
+                        "We received your message about \"%(subject)s\". "
+                        "Our support team will get back to you as soon as possible."
+                    ) % {
+                        'name': contact['name'],
+                        'subject': contact['subject'],
+                    }
+                    if not deliver_notification_email(
+                        subject=_("We received your Imovexa support request"),
+                        body=acknowledgement,
+                        recipients=[contact['email']],
+                        reply_to=settings.IMOVEXA_SUPPORT_EMAIL,
+                    ):
+                        messages.warning(
+                            request,
+                            _("Your message was delivered to support, but we could not send an email confirmation."),
+                        )
+                return redirect('core:contact')
+
+            form.add_error(
+                None,
+                _("We could not deliver your message right now. Please try again or contact support directly."),
+            )
+            return render(request, 'core/contact.html', {'form': form}, status=503)
+    else:
+        form = ContactForm()
+    return render(request, 'core/contact.html', {'form': form})
 
 
 def terms_view(request):

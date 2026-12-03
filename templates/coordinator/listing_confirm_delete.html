@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load i18n %}
 
-{% block title %}{% trans "Confirm Deletion" %} - Imovexa{% endblock %}
+{% block title %}{% trans "Confirm Archive" %} - Imovexa{% endblock %}
 
 {% block content %}
 <div class="container py-5">
@@ -11,23 +11,27 @@
         <div class="mb-3">
           <i class="bi bi-exclamation-triangle-fill text-danger fs-1"></i>
         </div>
-        <h4 class="fw-bold mb-2">{% trans "Delete Listing?" %}</h4>
+        <h4 class="fw-bold mb-2">{% trans "Archive Listing?" %}</h4>
         <p class="text-muted">
-          {% trans "Are you sure you want to permanently delete listing" %} <strong>"{{ listing.display_title }}"</strong> (<code>{{ listing.reference_code }}</code>)?
+          {% trans "Are you sure you want to archive listing" %} <strong>"{{ listing.display_title }}"</strong>?
         </p>
-        <p class="small text-danger">{% trans "This action cannot be undone. All associated photos and inquiries will be permanently removed." %}</p>
+        <p class="small text-muted">{% trans "The listing will no longer appear in public search. Its inquiry and appointment history will be retained. You can restore it later by changing its status." %}</p>
 
-        <form method="post">
-          {% csrf_token %}
-          <div class="d-flex justify-content-center gap-3 mt-4">
-            <a href="{% url 'catalog:coordinator_listings' %}" class="btn btn-outline-secondary px-4">
-              {% trans "Cancel" %}
-            </a>
-            <button type="submit" class="btn btn-danger px-4">
-              <i class="bi bi-trash me-1"></i> {% trans "Yes, Delete Permanently" %}
-            </button>
-          </div>
-        </form>
+        {% if listing.status == 'ARCHIVED' %}
+          <div class="alert alert-secondary">{% trans "This listing is already archived." %}</div>
+        {% else %}
+          <form method="post">
+            {% csrf_token %}
+            <div class="d-flex justify-content-center gap-3 mt-4">
+              <a href="{% if user.is_hod %}{% url 'catalog:hod_all_listings' %}{% else %}{% url 'catalog:coordinator_listings' %}{% endif %}" class="btn btn-outline-secondary px-4">
+                {% trans "Cancel" %}
+              </a>
+              <button type="submit" class="btn btn-secondary px-4">
+                <i class="bi bi-archive me-1"></i> {% trans "Archive Listing" %}
+              </button>
+            </div>
+          </form>
+        {% endif %}
       </div>
     </div>
   </div>

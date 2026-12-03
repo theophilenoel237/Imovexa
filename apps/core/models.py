@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 from django.conf import settings
+from .network import get_client_ip
 
 
 class ActivityLog(models.Model):
@@ -35,13 +36,7 @@ class ActivityLog(models.Model):
     @classmethod
     def log(cls, actor, action, details='', request=None):
         """Helper method to record audit log entries safely."""
-        ip = None
-        if request:
-            x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-            if x_forwarded_for:
-                ip = x_forwarded_for.split(',')[0].strip()
-            else:
-                ip = request.META.get('REMOTE_ADDR')
+        ip = get_client_ip(request) if request else None
 
         return cls.objects.create(
             actor=actor if actor and actor.is_authenticated else None,

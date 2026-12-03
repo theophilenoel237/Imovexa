@@ -69,9 +69,7 @@
               <tr>
                 <td>
                   <div class="d-flex align-items-center gap-2">
-                    <span class="rounded-circle bg-light border text-primary fw-bold d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
-                      {{ c.full_name|slice:":1"|upper }}
-                    </span>
+                    {% include 'components/user_avatar.html' with avatar_user=c size=40 font_size='1rem' %}
                     <div>
                       <strong class="d-block">{{ c.full_name }}</strong>
                       <small class="text-muted">{{ c.email }}</small>
@@ -84,6 +82,20 @@
                 <td class="small">
                   {% if c.phone_number %}<div><i class="bi bi-telephone me-1"></i>{{ c.phone_number }}</div>{% endif %}
                   {% if c.whatsapp_number %}<div><i class="bi bi-whatsapp text-success me-1"></i>{{ c.whatsapp_number }}</div>{% endif %}
+                  {% if c.whatsapp_link_number or c.phone_number %}
+                    <div class="d-flex gap-1 mt-1">
+                      {% if c.whatsapp_link_number %}
+                        <a href="https://wa.me/{{ c.whatsapp_link_number }}" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm py-0 px-2" title="WhatsApp">
+                          <i class="bi bi-whatsapp"></i>
+                        </a>
+                      {% endif %}
+                      {% if c.phone_number %}
+                        <a href="tel:{{ c.phone_number }}" class="btn btn-outline-dark btn-sm py-0 px-2" title="{% trans 'Call' %}">
+                          <i class="bi bi-telephone"></i>
+                        </a>
+                      {% endif %}
+                    </div>
+                  {% endif %}
                 </td>
                 <td class="small">{{ c.agency_name|default:_("Independent") }}</td>
                 <td class="small text-muted">{{ c.created_at|date:"M d, Y" }}</td>

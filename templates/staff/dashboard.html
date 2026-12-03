@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Support Staff Dashboard" %} - Imovexa{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <span class="badge bg-primary-subtle text-primary border border-primary px-3 py-1 rounded-pill small fw-bold">
+        <i class="bi bi-headset me-1"></i>{% trans "Customer Support" %}
+      </span>
+      <h2 class="fw-bold mt-2 mb-1">{% trans "Support Staff Dashboard" %}</h2>
+      <p class="text-muted small mb-0">{% trans "Track your assigned customer conversations and visit requests." %}</p>
+    </div>
+    <a href="{% url 'inquiries:coordinator_inbox' %}" class="btn btn-primary">
+      <i class="bi bi-inbox me-1"></i>{% trans "Open My Inquiries" %}
+    </a>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="stat-card">
+        <div class="stat-label">{% trans "Assigned Inquiries" %}</div>
+        <div class="stat-value text-primary">{{ assigned_inquiries_count }}</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="stat-card">
+        <div class="stat-label">{% trans "Open Conversations" %}</div>
+        <div class="stat-value text-warning">{{ open_inquiries_count }}</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="stat-card">
+        <div class="stat-label">{% trans "Visits Needing Attention" %}</div>
+        <div class="stat-value text-danger">{{ appointments_needing_attention }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">{% trans "Recently Updated Inquiries" %}</h5>
+          <a href="{% url 'inquiries:coordinator_inbox' %}" class="small">{% trans "View all" %}</a>
+        </div>
+        {% if recent_inquiries %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light small">
+                <tr>
+                  <th>{% trans "Customer / Listing" %}</th>
+                  <th>{% trans "Status" %}</th>
+                  <th>{% trans "Updated" %}</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for inquiry in recent_inquiries %}
+                  <tr>
+                    <td>
+                      <strong class="d-block">{{ inquiry.customer_name }}</strong>
+                      <small class="text-muted">{{ inquiry.display_listing_reference }} · {{ inquiry.display_listing_title }}</small>
+                    </td>
+                    <td><span class="badge bg-light text-dark border">{{ inquiry.get_status_display }}</span></td>
+                    <td class="small text-muted">{{ inquiry.updated_at|date:"M d, H:i" }}</td>
+                    <td class="text-end">
+                      <a class="btn btn-sm btn-outline-primary" href="{% url 'inquiries:inquiry_thread' inquiry.id %}">
+                        {% trans "Open" %}
+                      </a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">{% trans "No inquiries are currently assigned to you." %}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100">
+        <h5 class="fw-bold mb-3">{% trans "Active Visit Requests" %}</h5>
+        {% if appointments %}
+          <div class="list-group list-group-flush">
+            {% for appointment in appointments %}
+              <a class="list-group-item list-group-item-action px-0" href="{% url 'inquiries:inquiry_thread' appointment.inquiry_id %}">
+                <div class="d-flex justify-content-between gap-2">
+                  <strong>{{ appointment.inquiry.customer_name }}</strong>
+                  <span class="badge bg-warning text-dark">{{ appointment.get_status_display }}</span>
+                </div>
+                <small class="d-block text-muted">{{ appointment.requested_date }} · {{ appointment.requested_time }}</small>
+                {% if appointment.confirmed_date_time %}
+                  <small class="d-block text-primary">{% trans "Confirmed for" %} {{ appointment.confirmed_date_time|date:"M d, Y H:i" }}</small>
+                {% endif %}
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">{% trans "There are no active visit requests assigned to you." %}</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

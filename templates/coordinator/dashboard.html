@@ -120,7 +120,7 @@
               <tr>
                 <th>{% trans "Listing" %}</th>
                 <th>{% trans "Location" %}</th>
-                <th>{% trans "Price" %}</th>
+                <th style="min-width: 195px; white-space: nowrap;">{% trans "Price" %}</th>
                 <th>{% trans "Status" %}</th>
                 <th>{% trans "Views" %}</th>
                 <th class="text-end">{% trans "Action" %}</th>
@@ -144,12 +144,11 @@
                             {{ item.display_title }}
                           </a>
                         </strong>
-                        <small class="text-muted"><code>{{ item.reference_code }}</code></small>
                       </div>
                     </div>
                   </td>
                   <td class="small">{{ item.location.quarter_or_neighborhood }}, {{ item.location.city }}</td>
-                  <td class="small fw-bold text-primary">{{ item.formatted_price }}</td>
+                  <td class="small fw-bold text-primary" style="min-width: 195px; white-space: nowrap;">{{ item.formatted_price }}</td>
                   <td>
                     {% if item.status == 'AVAILABLE' %}
                       <span class="badge badge-status-available">{% trans "Available" %}</span>

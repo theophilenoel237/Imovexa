@@ -1,4 +1,5 @@
 import uuid
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
@@ -154,6 +155,19 @@ class Location(models.Model):
         verbose_name = 'Location'
         verbose_name_plural = 'Locations'
 
+    def clean(self):
+        super().clean()
+        errors = {}
+        if (self.latitude is None) != (self.longitude is None):
+            errors['latitude'] = _('Enter both latitude and longitude, or leave both blank.')
+            errors['longitude'] = _('Enter both latitude and longitude, or leave both blank.')
+        if self.latitude is not None and not -90 <= self.latitude <= 90:
+            errors['latitude'] = _('Latitude must be between -90 and 90 degrees.')
+        if self.longitude is not None and not -180 <= self.longitude <= 180:
+            errors['longitude'] = _('Longitude must be between -180 and 180 degrees.')
+        if errors:
+            raise ValidationError(errors)
+
     def __str__(self):
         return f"{self.quarter_or_neighborhood}, {self.city} ({self.country})"
 
@@ -203,6 +217,12 @@ class Listing(models.Model):
         PENDING = 'PENDING', _('Pending Administrator Review')
         APPROVED = 'APPROVED', _('Approved')
         REJECTED = 'REJECTED', _('Changes Required')
+
+    class VerificationStatus(models.TextChoices):
+        UNVERIFIED = 'UNVERIFIED', _('Not Verified')
+        PENDING = 'PENDING', _('Verification Pending')
+        VERIFIED = 'VERIFIED', _('Verified')
+        REJECTED = 'REJECTED', _('Verification Rejected')
 
     # Identification & Ownership
     reference_code = models.CharField(
@@ -260,6 +280,46 @@ class Listing(models.Model):
         choices=SaleReviewStatus.choices,
         default=SaleReviewStatus.NOT_REQUIRED,
         db_index=True,
+    )
+    verification_status = models.CharField(
+        max_length=16,
+        choices=VerificationStatus.choices,
+        default=VerificationStatus.UNVERIFIED,
+        db_index=True,
+    )
+    verified_at = models.DateTimeField(null=True, blank=True)
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='verified_listings',
+    )
+    availability_confirmed_at = models.DateTimeField(null=True, blank=True)
+    availability_confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='availability_confirmed_listings',
+    )
+
+    # Transparent rental cost breakdown
+    rental_deposit = models.DecimalField(
+        'Security / Advance Deposit', max_digits=12, decimal_places=0,
+        null=True, blank=True,
+    )
+    rental_agency_fee = models.DecimalField(
+        'Agency Fee', max_digits=12, decimal_places=0,
+        null=True, blank=True,
+    )
+    rental_service_charge = models.DecimalField(
+        'Monthly Service Charge', max_digits=12, decimal_places=0,
+        null=True, blank=True,
+    )
+    rental_utility_charge = models.DecimalField(
+        'Estimated Monthly Utilities', max_digits=12, decimal_places=0,
+        null=True, blank=True,
     )
 
     # ==========================================
@@ -324,6 +384,37 @@ class Listing(models.Model):
         verbose_name = 'Listing'
         verbose_name_plural = 'Listings'
         ordering = ['-created_at']
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.category_id and self.subcategory_id:
+            subcategory_category_id = (
+                SubCategory.objects.filter(pk=self.subcategory_id)
+                .values_list('category_id', flat=True)
+                .first()
+            )
+            if subcategory_category_id != self.category_id:
+                errors['subcategory'] = _('Choose a subcategory belonging to the selected category.')
+        if self.price is not None and self.price <= 0:
+            errors['price'] = _('Price must be greater than zero.')
+        if self.surface_area_sqm is not None and self.surface_area_sqm <= 0:
+            errors['surface_area_sqm'] = _('Surface area must be greater than zero.')
+        if self.land_size_sqm is not None and self.land_size_sqm <= 0:
+            errors['land_size_sqm'] = _('Land area must be greater than zero.')
+        if self.vehicle_year is not None and not 1886 <= self.vehicle_year <= timezone.localdate().year + 1:
+            errors['vehicle_year'] = _('Enter a valid vehicle year.')
+        for field_name in (
+            'rental_deposit',
+            'rental_agency_fee',
+            'rental_service_charge',
+            'rental_utility_charge',
+        ):
+            amount = getattr(self, field_name)
+            if amount is not None and amount < 0:
+                errors[field_name] = _('The cost must be zero or greater.')
+        if errors:
+            raise ValidationError(errors)
 
     def save(self, *args, **kwargs):
         if self._state.adding:
@@ -438,3 +529,69 @@ class ListingDocument(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.listing.reference_code})"
+
+
+class ListingFavorite(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='favorite_listings',
+    )
+    listing = models.ForeignKey(
+        Listing,
+        on_delete=models.CASCADE,
+        related_name='favorited_by',
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        unique_together = ('user', 'listing')
+        ordering = ['-created_at']
+
+
+class SavedSearch(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='saved_searches',
+    )
+    name = models.CharField(max_length=120)
+    filters = models.JSONField(default=dict)
+    is_active = models.BooleanField(default=True)
+    last_alert_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+
+
+class MarketplaceAnalyticsEvent(models.Model):
+    class EventType(models.TextChoices):
+        LISTING_VIEW = 'LISTING_VIEW', _('Listing View')
+        SEARCH = 'SEARCH', _('Search')
+        FAVORITE = 'FAVORITE', _('Favorite')
+        COMPARISON = 'COMPARISON', _('Comparison')
+
+    event_type = models.CharField(max_length=20, choices=EventType.choices)
+    listing = models.ForeignKey(
+        Listing,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='analytics_events',
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='marketplace_analytics_events',
+    )
+    ip_hash = models.CharField(max_length=64, blank=True)
+    path = models.CharField(max_length=500, blank=True)
+    metadata = models.JSONField(default=dict)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-created_at']

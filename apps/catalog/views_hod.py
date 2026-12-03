@@ -1,8 +1,10 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.core.paginator import Paginator
 from django.http import FileResponse
+from django.views.decorators.http import require_POST
 import mimetypes
 import os
 
@@ -56,6 +58,7 @@ def hod_all_listings_view(request):
         'reserved': Listing.objects.filter(status=Listing.Status.RESERVED).count(),
         'draft': Listing.objects.filter(status=Listing.Status.DRAFT).count(),
         'unavailable': Listing.objects.filter(status=Listing.Status.UNAVAILABLE).count(),
+        'archived': Listing.objects.filter(status=Listing.Status.ARCHIVED).count(),
     }
 
     return render(request, 'hod/all_listings.html', {
@@ -70,11 +73,14 @@ def hod_all_listings_view(request):
         'pending_sale_reviews': Listing.objects.filter(
             listing_type=Listing.TransactionType.SALE,
             sale_review_status__in=[Listing.SaleReviewStatus.PENDING, Listing.SaleReviewStatus.REJECTED],
+        ).exclude(
+            status=Listing.Status.ARCHIVED,
         ).select_related('coordinator').prefetch_related('documents').order_by('-created_at'),
     })
 
 
 @hod_required
+@require_POST
 def hod_listing_toggle_featured_view(request, listing_id):
     """Toggle a listing as featured on the public homepage."""
     listing = get_object_or_404(Listing, id=listing_id)
@@ -93,8 +99,50 @@ def hod_listing_toggle_featured_view(request, listing_id):
 
 
 @hod_required
+@require_POST
+def hod_listing_verification_view(request, listing_id):
+    listing = get_object_or_404(Listing, id=listing_id)
+    decision = request.POST.get('decision')
+    if decision == 'verify':
+        listing.verification_status = Listing.VerificationStatus.VERIFIED
+        listing.verified_at = timezone.now()
+        listing.verified_by = request.user
+        listing.save(update_fields=['verification_status', 'verified_at', 'verified_by'])
+        ActivityLog.log(
+            actor=request.user,
+            action='LISTING_VERIFIED',
+            details=f"HOD verified listing {listing.reference_code}.",
+            request=request,
+        )
+        messages.success(request, _("Listing %(reference)s is now verified.") % {
+            'reference': listing.reference_code,
+        })
+    elif decision == 'reject':
+        listing.verification_status = Listing.VerificationStatus.REJECTED
+        listing.verified_at = timezone.now()
+        listing.verified_by = request.user
+        listing.save(update_fields=['verification_status', 'verified_at', 'verified_by'])
+        ActivityLog.log(
+            actor=request.user,
+            action='LISTING_VERIFICATION_REJECTED',
+            details=f"HOD rejected verification for listing {listing.reference_code}.",
+            request=request,
+        )
+        messages.warning(request, _("Verification was rejected for listing %(reference)s.") % {
+            'reference': listing.reference_code,
+        })
+    else:
+        messages.error(request, _("Unknown verification decision."))
+    return redirect(request.META.get('HTTP_REFERER') or 'catalog:hod_all_listings')
+
+
+@hod_required
 def hod_listing_review_view(request, listing_id):
     listing = get_object_or_404(Listing, id=listing_id, listing_type=Listing.TransactionType.SALE)
+    if listing.status == Listing.Status.ARCHIVED:
+        messages.error(request, _("Archived listings cannot be reviewed for publication."))
+        return redirect('catalog:hod_all_listings')
+
     if request.method == 'POST':
         decision = request.POST.get('decision')
         if decision == 'approve':

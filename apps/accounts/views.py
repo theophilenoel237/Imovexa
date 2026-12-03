@@ -5,6 +5,9 @@ from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.views.decorators.http import require_POST
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.db.models import Avg, Count, OuterRef, Subquery, IntegerField, Value, Q
@@ -22,13 +25,8 @@ from .forms import (
 )
 from .permissions import hod_required, coordinator_required
 from apps.core.models import ActivityLog
-
-
-def _get_client_ip(request):
-    forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR', '')
-    if forwarded_for:
-        return forwarded_for.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR', '').strip()
+from apps.core.network import get_client_ip
+from apps.core.rate_limit import is_rate_limited, rate_limit_key, record_rate_limit_attempt, reset_rate_limit
 
 
 def _hash_ip(ip_address):
@@ -41,17 +39,17 @@ def _hash_ip(ip_address):
 
 def register_coordinator_view(request):
     """
-    Public registration page for prospective coordinators.
-    Creates account with PENDING_APPROVAL status.
+    Public registration page for coordinators.
+    Creates an active, approved coordinator account immediately without HOD approval.
     """
     if request.user.is_authenticated:
         return redirect('dashboard:home')
 
     if request.method == 'POST':
-        form = CoordinatorRegistrationForm(request.POST)
+        form = CoordinatorRegistrationForm(request.POST, request.FILES)
         if form.is_valid():
             user = form.save()
-            remote_ip = _get_client_ip(request)
+            remote_ip = get_client_ip(request)
             if remote_ip:
                 ip_hash = _hash_ip(remote_ip)
                 prior_matches = RegistrationFingerprint.objects.filter(ip_hash=ip_hash).count()
@@ -71,15 +69,15 @@ def register_coordinator_view(request):
             ActivityLog.log(
                 actor=user,
                 action='COORDINATOR_REGISTERED',
-                details=f"Prospective coordinator {user.full_name} ({user.email}) registered.",
+                details=f"Coordinator {user.full_name} ({user.email}) registered and activated automatically.",
                 request=request
             )
+            login(request, user)
             messages.success(
                 request,
-                "Your registration request has been submitted successfully! "
-                "The Head of Department will review and approve your account before you can log in."
+                _("Welcome, %(name)s! Your coordinator account has been created and activated.") % {'name': user.full_name}
             )
-            return redirect('accounts:approval_pending')
+            return redirect('dashboard:coordinator_dashboard')
     else:
         form = CoordinatorRegistrationForm()
 
@@ -102,10 +100,18 @@ def login_view(request):
         return redirect('dashboard:home')
 
     if request.method == 'POST':
+        email = request.POST.get('email', '').strip().casefold()[:254]
+        client_ip = get_client_ip(request) or 'unknown'
+        attempt_key = rate_limit_key('login', client_ip, email)
         form = LoginForm(request.POST)
+        if is_rate_limited(attempt_key, 5):
+            form.add_error(None, _("Too many failed sign-in attempts. Please try again in 15 minutes."))
+            return render(request, 'accounts/login.html', {'form': form}, status=429)
+
         if form.is_valid():
             user = form.get_user()
             if user:
+                reset_rate_limit(attempt_key)
                 login(request, user)
                 ActivityLog.log(
                     actor=user,
@@ -117,7 +123,11 @@ def login_view(request):
                 
                 # Role-based redirection
                 next_url = request.GET.get('next')
-                if next_url:
+                if next_url and url_has_allowed_host_and_scheme(
+                    next_url,
+                    allowed_hosts={request.get_host()},
+                    require_https=request.is_secure(),
+                ):
                     return redirect(next_url)
                 if user.is_hod:
                     return redirect('dashboard:hod_dashboard')
@@ -125,12 +135,17 @@ def login_view(request):
                     return redirect('dashboard:coordinator_dashboard')
                 else:
                     return redirect('dashboard:home')
+            form.add_error(None, _("Invalid email or password."))
+
+        record_rate_limit_attempt(attempt_key, 15 * 60)
+
     else:
         form = LoginForm()
 
     return render(request, 'accounts/login.html', {'form': form})
 
 
+@require_POST
 def logout_view(request):
     """Logs out user and redirects to public catalog."""
     if request.user.is_authenticated:
@@ -244,10 +259,17 @@ def hod_coordinator_detail_view(request, user_id):
         RegistrationFingerprint.objects.filter(ip_hash=coordinator.registration_ip_hash).count()
         if coordinator.registration_ip_hash else 0
     )
-    action_form = CoordinatorApprovalActionForm()
+    action_form = CoordinatorApprovalActionForm(target=coordinator)
 
     if request.method == 'POST':
-        action_form = CoordinatorApprovalActionForm(request.POST)
+        submitted_action = request.POST.get('action')
+        if coordinator.is_hod or (
+            submitted_action in ('approve', 'reject')
+            and not coordinator.is_coordinator
+        ):
+            raise PermissionDenied("This account role cannot be changed through coordinator management.")
+
+        action_form = CoordinatorApprovalActionForm(request.POST, target=coordinator)
         if action_form.is_valid():
             action = action_form.cleaned_data['action']
             reason = action_form.cleaned_data['reason']
@@ -284,7 +306,11 @@ def hod_coordinator_detail_view(request, user_id):
                 )
                 messages.warning(request, f"Account {coordinator.full_name} has been suspended.")
             elif action == 'reactivate':
-                coordinator.reactivate(hod_user=request.user)
+                try:
+                    coordinator.reactivate(hod_user=request.user)
+                except ValidationError as exc:
+                    messages.error(request, exc.messages[0])
+                    return redirect('accounts:hod_account_detail', user_id=coordinator.id)
                 ActivityLog.log(
                     actor=request.user,
                     action='COORDINATOR_REACTIVATED',
@@ -304,6 +330,7 @@ def hod_coordinator_detail_view(request, user_id):
         'rating_total': rating_summary['total'],
         'fingerprint_count': fingerprint_count,
         'action_form': action_form,
+        'can_manage_account': bool(action_form.fields['action'].choices),
     })
 
 

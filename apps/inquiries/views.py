@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 from django.core.paginator import Paginator
+from django.db.models import Q
 from django.urls import reverse
 from django.core.mail import send_mail
 from django.conf import settings
@@ -14,6 +15,7 @@ from .forms import InquiryAssignmentForm, InquiryMessageForm, AppointmentUpdateF
 from apps.accounts.models import CustomUser
 from apps.accounts.permissions import hod_required, staff_or_hod_required
 from apps.core.models import ActivityLog
+from apps.core.notifications import deliver_notification_email
 
 
 @hod_required
@@ -52,8 +54,11 @@ def hod_central_inbox_view(request):
 
     # Active staff and coordinators for assignment filter
     assignable_users = CustomUser.objects.filter(
-        role__in=[CustomUser.Role.STAFF, CustomUser.Role.COORDINATOR],
-        status=CustomUser.Status.ACTIVE
+        status=CustomUser.Status.ACTIVE,
+        is_active=True,
+    ).filter(
+        Q(role=CustomUser.Role.STAFF)
+        | Q(role=CustomUser.Role.COORDINATOR, is_approved=True)
     ).order_by('full_name')
 
     # Pagination
@@ -116,6 +121,8 @@ def coordinator_inbox_view(request):
 def inquiry_thread_view(request, inquiry_id):
     """
     Detailed conversation and management view for an inquiry.
+    Access is limited to the active HOD, the assigned user, or the listing's
+    active coordinator; only the HOD can assign staff or issue ratings.
     Allows:
     - Reading customer message and conversation history.
     - Sending replies or internal staff notes.
@@ -127,8 +134,10 @@ def inquiry_thread_view(request, inquiry_id):
         id=inquiry_id
     )
 
-    # Permission check: Only HOD, or assigned staff, or the listing coordinator can view
-    is_owner_coordinator = (inquiry.listing.coordinator == request.user)
+    # Permission check: only HOD, the assignee, or the listing coordinator can view.
+    is_owner_coordinator = (
+        inquiry.listing_id and inquiry.listing.coordinator == request.user
+    )
     is_assigned_staff = (inquiry.assigned_to == request.user)
     if not (request.user.is_hod or is_assigned_staff or is_owner_coordinator):
         messages.error(request, "Permission denied: You are not assigned to this inquiry.")
@@ -155,6 +164,37 @@ def inquiry_thread_view(request, inquiry_id):
                 if inquiry.status in [Inquiry.Status.NEW, Inquiry.Status.ASSIGNED]:
                     inquiry.status = Inquiry.Status.IN_PROGRESS
                     inquiry.save(update_fields=['status', 'updated_at'])
+
+                if not msg.is_internal_note:
+                    if inquiry.customer_email:
+                        reply_body = _(
+                            "Hello %(name)s,\n\n"
+                            "There is a new response to your Imovexa inquiry %(reference)s "
+                            "about %(listing)s:\n\n%(message)s\n\n"
+                            "You can reply using your preferred contact channel or contact our support team."
+                        ) % {
+                            'name': inquiry.customer_name,
+                            'reference': inquiry.reference_number,
+                            'listing': inquiry.display_listing_title,
+                            'message': msg.message_text,
+                        }
+                        if not deliver_notification_email(
+                            subject=_("Update on your Imovexa inquiry %(reference)s") % {
+                                'reference': inquiry.reference_number,
+                            },
+                            body=reply_body,
+                            recipients=[inquiry.customer_email],
+                            reply_to=settings.IMOVEXA_SUPPORT_EMAIL,
+                        ):
+                            messages.warning(
+                                request,
+                                _("The reply was saved to the inquiry, but the customer email could not be delivered."),
+                            )
+                    else:
+                        messages.info(
+                            request,
+                            _("The reply was saved, but this customer has no email address. Contact them using their preferred channel."),
+                        )
 
                 ActivityLog.log(
                     actor=request.user,
@@ -186,9 +226,12 @@ def inquiry_thread_view(request, inquiry_id):
 
         # 3. Appointment update (Confirm, Reschedule, Complete, Cancel)
         elif 'update_appointment' in request.POST and appointment:
+            previous_status = appointment.status
+            previous_confirmed_time = appointment.confirmed_date_time
             appointment_form = AppointmentUpdateForm(request.POST, instance=appointment)
             if appointment_form.is_valid():
                 apt = appointment_form.save()
+                inquiry.save(update_fields=['updated_at'])
                 ActivityLog.log(
                     actor=request.user,
                     action='APPOINTMENT_UPDATED',
@@ -196,12 +239,72 @@ def inquiry_thread_view(request, inquiry_id):
                     request=request
                 )
                 messages.success(request, f"Visit appointment updated to: {apt.get_status_display()}.")
+                notify_customer = (
+                    apt.status in [
+                        Appointment.Status.CONFIRMED,
+                        Appointment.Status.RESCHEDULED,
+                        Appointment.Status.CANCELLED,
+                    ]
+                    and (
+                        apt.status != previous_status
+                        or apt.confirmed_date_time != previous_confirmed_time
+                    )
+                )
+                if notify_customer:
+                    if inquiry.customer_email:
+                        appointment_details = _(
+                            "Appointment status: %(status)s\n"
+                            "Requested date: %(date)s\nPreferred time: %(time)s"
+                        ) % {
+                            'status': apt.get_status_display(),
+                            'date': apt.requested_date,
+                            'time': apt.requested_time,
+                        }
+                        if apt.confirmed_date_time:
+                            appointment_details += _(
+                                "\nConfirmed date and time: %(datetime)s"
+                            ) % {
+                                'datetime': timezone.localtime(
+                                    apt.confirmed_date_time
+                                ).strftime('%Y-%m-%d %H:%M'),
+                            }
+                        appointment_body = _(
+                            "Hello %(name)s,\n\n"
+                            "There is an update to your Imovexa visit request for %(listing)s "
+                            "(inquiry %(reference)s).\n\n%(details)s\n\n"
+                            "Please contact our team if you have any questions."
+                        ) % {
+                            'name': inquiry.customer_name,
+                            'listing': inquiry.display_listing_title,
+                            'reference': inquiry.reference_number,
+                            'details': appointment_details,
+                        }
+                        if not deliver_notification_email(
+                            subject=_("Update to your Imovexa visit request %(reference)s") % {
+                                'reference': inquiry.reference_number,
+                            },
+                            body=appointment_body,
+                            recipients=[inquiry.customer_email],
+                            reply_to=settings.IMOVEXA_SUPPORT_EMAIL,
+                        ):
+                            messages.warning(
+                                request,
+                                _("The appointment was updated, but the customer email could not be delivered."),
+                            )
+                    else:
+                        messages.warning(
+                            request,
+                            _("The appointment was updated, but this customer has no email address. Contact them using their preferred channel."),
+                        )
                 return redirect('inquiries:inquiry_thread', inquiry_id=inquiry.id)
 
         elif 'issue_rating' in request.POST and request.user.is_hod:
             service_complete = (
                 inquiry.status in [Inquiry.Status.RESOLVED, Inquiry.Status.CLOSED]
-                or inquiry.listing.status in [inquiry.listing.Status.SOLD, inquiry.listing.Status.RENTED]
+                or (
+                    inquiry.listing_id
+                    and inquiry.listing.status in [inquiry.listing.Status.SOLD, inquiry.listing.Status.RENTED]
+                )
                 or (appointment and appointment.status == Appointment.Status.COMPLETED)
             )
             if not service_complete:
@@ -210,12 +313,12 @@ def inquiry_thread_view(request, inquiry_id):
                 agent = (
                     inquiry.assigned_to
                     if inquiry.assigned_to and not inquiry.assigned_to.is_hod
-                    else inquiry.listing.coordinator
+                    else inquiry.listing.coordinator if inquiry.listing_id else None
                 )
-                rating, _ = CustomerRating.objects.get_or_create(
+                rating = CustomerRating.objects.get_or_create(
                     inquiry=inquiry,
                     defaults={'agent': agent},
-                )
+                )[0]
                 if not rating.is_submitted:
                     rating.agent = agent
                     rating.save(update_fields=['agent'])
@@ -274,7 +377,10 @@ def inquiry_thread_view(request, inquiry_id):
         'rating_url': rating_url,
         'service_complete': (
             inquiry.status in [Inquiry.Status.RESOLVED, Inquiry.Status.CLOSED]
-            or inquiry.listing.status in [inquiry.listing.Status.SOLD, inquiry.listing.Status.RENTED]
+            or (
+                inquiry.listing_id
+                and inquiry.listing.status in [inquiry.listing.Status.SOLD, inquiry.listing.Status.RENTED]
+            )
             or (appointment and appointment.status == Appointment.Status.COMPLETED)
         ),
     })

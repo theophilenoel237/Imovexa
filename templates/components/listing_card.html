@@ -40,6 +40,9 @@
         {% elif listing.status == 'SOLD' %}
           <span class="badge badge-status-sold shadow-sm">{% trans "Sold" %}</span>
         {% endif %}
+        {% if listing.verification_status == 'VERIFIED' %}
+          <span class="badge bg-success shadow-sm"><i class="bi bi-patch-check-fill me-1"></i>{% trans "Verified" %}</span>
+        {% endif %}
       </div>
 
       <!-- Price Overlay -->
@@ -93,7 +96,12 @@
       </div>
 
       <div class="mt-auto pt-2 d-flex align-items-center justify-content-between text-muted small">
-        <span>Ref: <code>{{ listing.reference_code }}</code></span>
+        <form method="post" action="{% url 'catalog:comparison_toggle' listing.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-light border" title="{% trans 'Add to comparison' %}">
+            <i class="bi bi-columns-gap"></i>
+          </button>
+        </form>
         <a href="{% url 'catalog:listing_detail' listing.slug %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
           {% trans "Details" %} <i class="bi bi-arrow-right ms-1"></i>
         </a>

@@ -8,14 +8,38 @@
   <div class="row justify-content-center">
     <div class="col-lg-8">
       
-      <div class="d-flex justify-content-between align-items-center mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
         <div>
           <h2 class="fw-bold mb-1">{% trans "My Account Profile" %}</h2>
           <p class="text-muted small mb-0">{% trans "Role" %}: <strong>{{ user.get_role_display }}</strong> &bull; {% trans "Status" %}: <span class="badge bg-success">{{ user.get_status_display }}</span></p>
         </div>
-        <a href="{% url 'dashboard:home' %}" class="btn btn-outline-secondary btn-sm">
-          <i class="bi bi-arrow-left me-1"></i> {% trans "Dashboard" %}
-        </a>
+        <div class="d-flex align-items-center gap-2">
+          <a href="{% url 'dashboard:home' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> {% trans "Dashboard" %}
+          </a>
+          <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger btn-sm fw-bold">
+              <i class="bi bi-box-arrow-right me-1"></i>{% trans "Sign Out" %}
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Account Summary Card -->
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          {% include 'components/user_avatar.html' with avatar_user=user size=72 font_size='1.8rem' %}
+          <div class="flex-grow-1">
+            <h4 class="fw-bold mb-1">{{ user.full_name }}</h4>
+            <div class="text-muted small">
+              <div><i class="bi bi-envelope me-1"></i>{{ user.email }}</div>
+              {% if user.phone_number %}<div><i class="bi bi-telephone me-1"></i>{{ user.phone_number }}</div>{% endif %}
+              {% if user.whatsapp_number %}<div><i class="bi bi-whatsapp text-success me-1"></i>{{ user.whatsapp_number }}</div>{% endif %}
+              {% if user.agency_name %}<div><i class="bi bi-building me-1"></i>{{ user.agency_name }}</div>{% endif %}
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Update Details Card -->

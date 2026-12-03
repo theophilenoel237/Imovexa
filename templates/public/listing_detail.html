@@ -2,6 +2,26 @@
 {% load humanize i18n %}
 
 {% block title %}{{ listing.display_title }} - Imovexa{% endblock %}
+{% block meta_description %}{{ listing.display_description|truncatechars:160 }}{% endblock %}
+{% block og_title %}{{ listing.display_title }} - Imovexa{% endblock %}
+{% block og_description %}{{ listing.display_description|truncatechars:160 }}{% endblock %}
+
+{% block extra_head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org/",
+  "@type": "{% if listing.is_vehicle %}Vehicle{% else %}RealEstateListing{% endif %}",
+  "name": "{{ listing.display_title|escapejs }}",
+  "description": "{{ listing.display_description|truncatechars:500|escapejs }}",
+  "url": "{{ request.build_absolute_uri }}",
+  "offers": {
+    "@type": "Offer",
+    "price": "{{ listing.price }}",
+    "priceCurrency": "{{ listing.currency }}"
+  }
+}
+</script>
+{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -34,7 +54,6 @@
         {% else %}
           <span class="badge bg-secondary px-3 py-1">{% trans listing.get_status_display %}</span>
         {% endif %}
-        <span class="text-muted small">Ref: <code>{{ listing.reference_code }}</code></span>
       </div>
       <h2 class="fw-bold mb-1">{{ listing.display_title }}</h2>
       <p class="text-muted d-flex align-items-center gap-1 mb-0">
@@ -46,12 +65,50 @@
       </p>
     </div>
 
+    <div class="d-flex flex-wrap gap-2">
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'catalog:favorite_toggle' listing.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn {% if is_favorite %}btn-danger{% else %}btn-outline-danger{% endif %}">
+            <i class="bi {% if is_favorite %}bi-heart-fill{% else %}bi-heart{% endif %} me-1"></i>
+            {% if is_favorite %}{% trans "Saved" %}{% else %}{% trans "Favourite" %}{% endif %}
+          </button>
+        </form>
+      {% else %}
+        <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-outline-danger">
+          <i class="bi bi-heart me-1"></i>{% trans "Favourite" %}
+        </a>
+      {% endif %}
+      <form method="post" action="{% url 'catalog:comparison_toggle' listing.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn {% if is_in_comparison %}btn-primary{% else %}btn-outline-primary{% endif %}">
+          <i class="bi bi-columns-gap me-1"></i>
+          {% if is_in_comparison %}{% trans "In Comparison" %}{% else %}{% trans "Compare" %}{% endif %}
+        </button>
+      </form>
+      {% if request.session.comparison_listing_ids %}
+        <a href="{% url 'catalog:comparison' %}" class="btn btn-light border">
+          <i class="bi bi-list-columns me-1"></i>{% trans "View Comparison" %}
+        </a>
+      {% endif %}
+    </div>
+
     <!-- Price Card -->
     <div class="text-lg-end bg-white border rounded-3 p-3 shadow-sm">
       <div class="small text-muted text-uppercase fw-bold">{% trans "Asking Price" %}</div>
       <div class="fs-2 fw-bold text-primary">{{ listing.formatted_price }}</div>
       {% if listing.is_price_negotiable %}
         <span class="badge bg-light text-success border border-success"><i class="bi bi-check-circle me-1"></i>{% trans "Negotiable" %}</span>
+      {% endif %}
+      {% if listing.verification_status == 'VERIFIED' %}
+        <span class="badge bg-success-subtle text-success border border-success d-block mt-2">
+          <i class="bi bi-patch-check-fill me-1"></i>{% trans "Verified Listing" %}
+        </span>
+      {% endif %}
+      {% if listing.availability_confirmed_at %}
+        <small class="d-block text-muted mt-2">
+          <i class="bi bi-clock-history me-1"></i>{% trans "Availability confirmed" %} {{ listing.availability_confirmed_at|timesince }} {% trans "ago" %}
+        </small>
       {% endif %}
     </div>
   </div>
@@ -239,6 +296,33 @@
         {% endif %}
       </div>
 
+      {% if listing.listing_type == 'RENT' %}
+        {% if listing.rental_deposit or listing.rental_agency_fee or listing.rental_service_charge or listing.rental_utility_charge %}
+          <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+            <h4 class="fw-bold mb-3"><i class="bi bi-calculator me-2 text-primary"></i>{% trans "Rental Cost Breakdown" %}</h4>
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-0">
+                <tbody>
+                  {% if listing.rental_deposit %}
+                    <tr><td class="text-muted">{% trans "Security / Advance Deposit" %}</td><td class="text-end fw-bold">{{ listing.rental_deposit|intcomma }} {{ listing.currency }}</td></tr>
+                  {% endif %}
+                  {% if listing.rental_agency_fee %}
+                    <tr><td class="text-muted">{% trans "Agency Fee" %}</td><td class="text-end fw-bold">{{ listing.rental_agency_fee|intcomma }} {{ listing.currency }}</td></tr>
+                  {% endif %}
+                  {% if listing.rental_service_charge %}
+                    <tr><td class="text-muted">{% trans "Monthly Service Charge" %}</td><td class="text-end fw-bold">{{ listing.rental_service_charge|intcomma }} {{ listing.currency }}</td></tr>
+                  {% endif %}
+                  {% if listing.rental_utility_charge %}
+                    <tr><td class="text-muted">{% trans "Estimated Monthly Utilities" %}</td><td class="text-end fw-bold">{{ listing.rental_utility_charge|intcomma }} {{ listing.currency }}</td></tr>
+                  {% endif %}
+                </tbody>
+              </table>
+            </div>
+            <small class="text-muted mt-2">{% trans "Confirm all additional charges directly before making a payment." %}</small>
+          </div>
+        {% endif %}
+      {% endif %}
+
       <!-- Description Section -->
       <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
         <h4 class="fw-bold mb-3"><i class="bi bi-text-paragraph me-2 text-primary"></i>{% trans "Description" %}</h4>
@@ -251,7 +335,7 @@
       <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h4 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill me-2 text-danger"></i>{% trans "Location Details" %}</h4>
-          <a href="{{ listing.location.google_maps_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-danger rounded-pill">
+          <a href="{{ public_map_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-danger rounded-pill">
             <i class="bi bi-google me-1"></i> Google Maps
           </a>
         </div>
@@ -313,6 +397,12 @@
 
           <form method="post" action="{% url 'catalog:listing_detail' listing.slug %}">
             {% csrf_token %}
+            {{ inquiry_form.website }}
+            {% if inquiry_form.non_field_errors %}
+              <div class="alert alert-danger py-2 small">
+                {{ inquiry_form.non_field_errors }}
+              </div>
+            {% endif %}
 
             <div class="mb-3">
               <label class="form-label small fw-bold text-muted">{% trans "Full Name" %} *</label>
@@ -385,9 +475,7 @@
         <div class="card border shadow-sm rounded-4 p-3 bg-light text-center">
           <small class="text-muted text-uppercase fw-bold mb-1">{% trans "Coordinator Information" %}</small>
           <div class="d-flex align-items-center justify-content-center gap-2 mt-1">
-            <span class="rounded-circle bg-primary text-white d-inline-flex justify-content-center align-items-center" style="width: 36px; height: 36px; font-weight: 600;">
-              {{ listing.coordinator.full_name|slice:":1"|upper }}
-            </span>
+            {% include 'components/user_avatar.html' with avatar_user=listing.coordinator size=40 font_size='1rem' %}
             <div class="text-start">
               <strong class="d-block text-dark">{{ listing.coordinator.full_name }}</strong>
               <small class="text-muted">{{ listing.coordinator.agency_name|default:_("Verified Coordinator") }}</small>
@@ -423,10 +511,11 @@
     // Initialize map
     initListingMap(
       'leaflet-map',
-      '{{ listing.location.latitude|default:"" }}',
-      '{{ listing.location.longitude|default:"" }}',
+      '{{ map_lat }}',
+      '{{ map_lng }}',
       '{{ listing.display_title|escapejs }}',
-      '{{ listing.location.display_location|escapejs }}'
+      '{{ listing.location.display_location|escapejs }}',
+      {{ map_is_approximate|yesno:"true,false" }}
     );
 
     // Synchronize gallery thumbnails with carousel slide events

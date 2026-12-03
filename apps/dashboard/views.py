@@ -2,9 +2,10 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.db.models import Avg, Count, Sum
 from apps.accounts.models import CustomUser
-from apps.accounts.permissions import hod_required, coordinator_required
+from apps.accounts.permissions import hod_required, coordinator_required, support_staff_required
 from apps.catalog.models import Listing, Category
 from apps.inquiries.models import Inquiry, Appointment, CustomerRating
+from apps.catalog.models import MarketplaceAnalyticsEvent
 from apps.core.models import ActivityLog
 
 
@@ -15,6 +16,12 @@ def dashboard_home_view(request):
         return redirect('dashboard:hod_dashboard')
     elif request.user.is_coordinator:
         return redirect('dashboard:coordinator_dashboard')
+    elif (
+        request.user.is_support_staff
+        and request.user.is_active
+        and request.user.status == CustomUser.Status.ACTIVE
+    ):
+        return redirect('dashboard:staff_dashboard')
     return redirect('catalog:home')
 
 
@@ -45,6 +52,15 @@ def hod_dashboard_view(request):
     # Appointments metrics
     appointments_pending = Appointment.objects.filter(status=Appointment.Status.REQUESTED).count()
     appointments_confirmed = Appointment.objects.filter(status=Appointment.Status.CONFIRMED).count()
+    marketplace_views = MarketplaceAnalyticsEvent.objects.filter(
+        event_type=MarketplaceAnalyticsEvent.EventType.LISTING_VIEW
+    ).count()
+    marketplace_searches = MarketplaceAnalyticsEvent.objects.filter(
+        event_type=MarketplaceAnalyticsEvent.EventType.SEARCH
+    ).count()
+    marketplace_favorites = MarketplaceAnalyticsEvent.objects.filter(
+        event_type=MarketplaceAnalyticsEvent.EventType.FAVORITE
+    ).count()
 
     # Quick action lists
     pending_coordinators = CustomUser.objects.filter(
@@ -97,6 +113,9 @@ def hod_dashboard_view(request):
         'ratings_average': rating_metrics['average'] or 0,
         'agent_ratings_summary': agent_ratings_summary[:10],
         'pending_sale_reviews_count': pending_sale_reviews_count,
+        'marketplace_views': marketplace_views,
+        'marketplace_searches': marketplace_searches,
+        'marketplace_favorites': marketplace_favorites,
     })
 
 
@@ -154,4 +173,29 @@ def coordinator_dashboard_view(request):
         'listing_limit': request.user.listing_limit,
         'access_ends_at': request.user.access_ends_at,
         'pending_customer_messages': pending_customer_messages if not request.user.can_manage_listings else 0,
+    })
+
+
+@support_staff_required
+def staff_dashboard_view(request):
+    """Support staff workspace scoped to inquiries assigned to the current user."""
+    my_inquiries = Inquiry.objects.filter(assigned_to=request.user).select_related('listing')
+    open_inquiries = my_inquiries.filter(
+        status__in=[Inquiry.Status.NEW, Inquiry.Status.ASSIGNED, Inquiry.Status.IN_PROGRESS]
+    )
+    appointments = (
+        Appointment.objects.filter(inquiry__assigned_to=request.user)
+        .exclude(status__in=[Appointment.Status.COMPLETED, Appointment.Status.CANCELLED])
+        .select_related('inquiry', 'listing')
+        .order_by('requested_date', 'created_at')[:6]
+    )
+
+    return render(request, 'staff/dashboard.html', {
+        'assigned_inquiries_count': my_inquiries.count(),
+        'open_inquiries_count': open_inquiries.count(),
+        'appointments_needing_attention': my_inquiries.filter(
+            appointment__status__in=[Appointment.Status.REQUESTED, Appointment.Status.RESCHEDULED]
+        ).count(),
+        'recent_inquiries': my_inquiries.order_by('-updated_at')[:8],
+        'appointments': appointments,
     })

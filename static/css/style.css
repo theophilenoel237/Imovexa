@@ -293,3 +293,67 @@ footer a {
 footer a:hover {
   color: #ffffff;
 }
+
+/* Mobile-first marketplace accessibility improvements */
+@media (max-width: 768px) {
+  body {
+    font-size: 16px;
+  }
+
+  .navbar-imovexa {
+    padding: 0.5rem 0;
+  }
+
+  .navbar-toggler {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .nav-link,
+  .btn,
+  .form-control,
+  .form-select {
+    min-height: 44px;
+  }
+
+  .hero-section {
+    padding: 2.5rem 0;
+  }
+
+  .search-box-card {
+    padding: 1rem;
+  }
+
+  .listing-card-img-wrapper {
+    height: 220px;
+  }
+
+  .container {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .table-responsive {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sticky-top {
+    position: static !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}

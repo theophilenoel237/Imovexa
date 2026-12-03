@@ -21,16 +21,34 @@
         <h5 class="fw-bold mb-3">{% trans "Active Conversations" %}</h5>
         <div class="list-group list-group-flush">
           {% for conv in conversations %}
-            <a href="{% url 'accounts:coordinator_communication' conv.coordinator.id %}" class="list-group-item list-group-item-action px-0 py-3 d-flex justify-content-between align-items-center">
-              <div>
-                <strong class="d-block">{{ conv.coordinator.full_name }}</strong>
-                <small class="text-muted">{{ conv.coordinator.email }} · {{ conv.messages_count }} {% trans "messages" %}</small>
+            <div class="list-group-item px-0 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div class="d-flex align-items-center gap-3">
+                {% include 'components/user_avatar.html' with avatar_user=conv.coordinator size=44 font_size='1.1rem' %}
+                <div>
+                  <strong class="d-block">{{ conv.coordinator.full_name }}</strong>
+                  <small class="text-muted">{{ conv.coordinator.email }} · {{ conv.messages_count }} {% trans "messages" %}</small>
+                  <div class="small text-muted">
+                    {% if conv.coordinator.phone_number %}<i class="bi bi-telephone me-1"></i>{{ conv.coordinator.phone_number }}{% endif %}
+                    {% if conv.coordinator.whatsapp_number %} · <i class="bi bi-whatsapp text-success me-1"></i>{{ conv.coordinator.whatsapp_number }}{% endif %}
+                  </div>
+                </div>
               </div>
-              <div class="text-end">
-                <small class="text-muted d-block">{{ conv.updated_at|date:"Y-m-d H:i" }}</small>
-                <span class="btn btn-sm btn-outline-primary mt-1">{% trans "Open" %}</span>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                {% if conv.coordinator.whatsapp_link_number %}
+                  <a href="https://wa.me/{{ conv.coordinator.whatsapp_link_number }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success" title="WhatsApp">
+                    <i class="bi bi-whatsapp"></i>
+                  </a>
+                {% endif %}
+                {% if conv.coordinator.phone_number %}
+                  <a href="tel:{{ conv.coordinator.phone_number }}" class="btn btn-sm btn-outline-dark" title="{% trans 'Call' %}">
+                    <i class="bi bi-telephone"></i>
+                  </a>
+                {% endif %}
+                <a href="{% url 'accounts:coordinator_communication' conv.coordinator.id %}" class="btn btn-sm btn-primary">
+                  <i class="bi bi-chat-dots me-1"></i>{% trans "Open" %}
+                </a>
               </div>
-            </a>
+            </div>
           {% empty %}
             <p class="text-muted mb-0">{% trans "No coordinator conversations started yet." %}</p>
           {% endfor %}
@@ -43,10 +61,27 @@
         <h5 class="fw-bold mb-3">{% trans "Message a Coordinator" %}</h5>
         <div class="list-group list-group-flush small">
           {% for coord in coordinators %}
-            <a href="{% url 'accounts:coordinator_communication' coord.id %}" class="list-group-item list-group-item-action px-0 py-2 d-flex justify-content-between align-items-center">
-              <span>{{ coord.full_name }}</span>
-              <span class="badge bg-light text-dark border">{{ coord.get_status_display }}</span>
-            </a>
+            <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center gap-2">
+              <a href="{% url 'accounts:coordinator_communication' coord.id %}" class="d-flex align-items-center gap-2 text-decoration-none text-dark flex-grow-1">
+                {% include 'components/user_avatar.html' with avatar_user=coord size=32 font_size='0.85rem' %}
+                <div class="text-truncate">
+                  <strong class="d-block text-truncate">{{ coord.full_name }}</strong>
+                  <small class="text-muted">{{ coord.phone_number|default:coord.email }}</small>
+                </div>
+              </a>
+              <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                {% if coord.whatsapp_link_number %}
+                  <a href="https://wa.me/{{ coord.whatsapp_link_number }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success py-0 px-2" title="WhatsApp">
+                    <i class="bi bi-whatsapp"></i>
+                  </a>
+                {% endif %}
+                {% if coord.phone_number %}
+                  <a href="tel:{{ coord.phone_number }}" class="btn btn-sm btn-outline-dark py-0 px-2" title="{% trans 'Call' %}">
+                    <i class="bi bi-telephone"></i>
+                  </a>
+                {% endif %}
+              </div>
+            </div>
           {% empty %}
             <p class="text-muted mb-0">{% trans "No coordinators found." %}</p>
           {% endfor %}

@@ -32,6 +32,7 @@ def coordinator_listings_list_view(request):
         'sold': Listing.objects.filter(coordinator=request.user, status=Listing.Status.SOLD).count(),
         'draft': Listing.objects.filter(coordinator=request.user, status=Listing.Status.DRAFT).count(),
         'unavailable': Listing.objects.filter(coordinator=request.user, status=Listing.Status.UNAVAILABLE).count(),
+        'archived': Listing.objects.filter(coordinator=request.user, status=Listing.Status.ARCHIVED).count(),
     }
 
     return render(request, 'coordinator/listings_list.html', {
@@ -76,12 +77,13 @@ def coordinator_listing_create_view(request):
                     listing = listing_form.save(commit=False)
                     listing.coordinator = request.user
                     listing.location = location
+                    listing.verification_status = Listing.VerificationStatus.PENDING
                     if request.user.is_hod and listing.listing_type == Listing.TransactionType.SALE:
                         listing.sale_review_status = Listing.SaleReviewStatus.APPROVED
                     listing.save()
 
                     # Process uploaded images
-                    files = request.FILES.getlist('photos')
+                    files = photos_form.cleaned_data.get('photos') or []
                     for idx, file in enumerate(files):
                         ListingImage.objects.create(
                             listing=listing,
@@ -165,6 +167,13 @@ def coordinator_listing_edit_view(request, listing_id):
                     listing_changed = bool(listing_form.changed_data)
                     location_form.save()
                     listing = listing_form.save()
+                    if listing_changed and not request.user.is_hod:
+                        listing.verification_status = Listing.VerificationStatus.PENDING
+                        listing.verified_at = None
+                        listing.verified_by = None
+                        listing.save(update_fields=[
+                            'verification_status', 'verified_at', 'verified_by',
+                        ])
                     if listing.listing_type != Listing.TransactionType.SALE:
                         if listing.sale_review_status != Listing.SaleReviewStatus.NOT_REQUIRED:
                             listing.sale_review_status = Listing.SaleReviewStatus.NOT_REQUIRED
@@ -174,7 +183,7 @@ def coordinator_listing_edit_view(request, listing_id):
                         listing.save(update_fields=['sale_review_status'])
 
                     # Process newly uploaded photos
-                    files = request.FILES.getlist('photos')
+                    files = photos_form.cleaned_data.get('photos') or []
                     has_existing_images = listing.images.exists()
                     for idx, file in enumerate(files):
                         ListingImage.objects.create(
@@ -235,7 +244,12 @@ def coordinator_listing_status_update_view(request, listing_id):
             old_status = listing.get_status_display()
             listing.status = new_status
             listing.status_changed_at = timezone.now()
-            listing.save(update_fields=['status', 'status_changed_at'])
+            update_fields = ['status', 'status_changed_at']
+            if new_status == Listing.Status.AVAILABLE:
+                listing.availability_confirmed_at = timezone.now()
+                listing.availability_confirmed_by = request.user
+                update_fields.extend(['availability_confirmed_at', 'availability_confirmed_by'])
+            listing.save(update_fields=update_fields)
 
             ActivityLog.log(
                 actor=request.user,
@@ -253,8 +267,8 @@ def coordinator_listing_status_update_view(request, listing_id):
 @coordinator_plan_required
 def coordinator_listing_delete_view(request, listing_id):
     """
-    Safe deletion confirmation view.
-    Ensures coordinator only deletes their own listings.
+    Confirmation flow for archiving a listing without destroying its history.
+    Ensures coordinators only archive their own listings.
     """
     if request.user.is_hod:
         listing = get_object_or_404(Listing, id=listing_id)
@@ -265,17 +279,26 @@ def coordinator_listing_delete_view(request, listing_id):
             raise PermissionDenied("You do not own this listing.")
 
     if request.method == 'POST':
-        title = listing.title
-        ref = listing.reference_code
-        listing.delete()
-
-        ActivityLog.log(
-            actor=request.user,
-            action='LISTING_DELETED',
-            details=f"Listing {ref} ('{title}') deleted by {request.user.full_name}.",
-            request=request
-        )
-        messages.success(request, f"Listing '{title}' ({ref}) has been permanently deleted.")
+        if listing.status != Listing.Status.ARCHIVED:
+            old_status = listing.get_status_display()
+            listing.status = Listing.Status.ARCHIVED
+            listing.status_changed_at = timezone.now()
+            listing.save(update_fields=['status', 'status_changed_at'])
+            ActivityLog.log(
+                actor=request.user,
+                action='LISTING_ARCHIVED',
+                details=(
+                    f"Listing {listing.reference_code} ('{listing.title}') archived "
+                    f"from {old_status} by {request.user.full_name}."
+                ),
+                request=request
+            )
+            messages.success(request, _("Listing %(title)s (%(reference)s) has been archived.") % {
+                'title': listing.title,
+                'reference': listing.reference_code,
+            })
+        else:
+            messages.info(request, _("This listing is already archived."))
         if request.user.is_hod and listing.coordinator != request.user:
             return redirect('catalog:hod_all_listings')
         return redirect('catalog:coordinator_listings')

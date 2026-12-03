@@ -52,6 +52,7 @@
           <option value="RESERVED" {% if selected_status == 'RESERVED' %}selected{% endif %}>{% trans "Reserved" %}</option>
           <option value="DRAFT" {% if selected_status == 'DRAFT' %}selected{% endif %}>{% trans "Draft" %}</option>
           <option value="UNAVAILABLE" {% if selected_status == 'UNAVAILABLE' %}selected{% endif %}>{% trans "Unavailable" %}</option>
+          <option value="ARCHIVED" {% if selected_status == 'ARCHIVED' %}selected{% endif %}>{% trans "Archived" %}</option>
         </select>
       </div>
       <div class="col-md-2 d-flex gap-1">
@@ -68,7 +69,7 @@
         <div class="border-top py-3">
           <div class="d-flex flex-wrap justify-content-between gap-2">
             <div>
-              <strong>{{ sale.display_title }}</strong> · {{ sale.reference_code }}<br>
+              <strong>{{ sale.display_title }}</strong><br>
               <small class="text-muted">{{ sale.coordinator.full_name }} · {{ sale.get_sale_review_status_display }}</small>
             </div>
             <div>
@@ -123,7 +124,6 @@
                           {{ item.display_title }}
                         </a>
                       </strong>
-                      <small class="text-muted"><code>{{ item.reference_code }}</code></small>
                     </div>
                   </div>
                 </td>
@@ -146,11 +146,21 @@
                   {% else %}
                     <span class="badge bg-secondary">{{ item.get_status_display }}</span>
                   {% endif %}
+                  {% if item.verification_status == 'VERIFIED' %}
+                    <span class="badge bg-success-subtle text-success border border-success d-block mt-1">{% trans "Verified" %}</span>
+                  {% elif item.verification_status == 'PENDING' %}
+                    <span class="badge bg-warning-subtle text-dark border border-warning d-block mt-1">{% trans "Verification Pending" %}</span>
+                  {% elif item.verification_status == 'REJECTED' %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger d-block mt-1">{% trans "Verification Rejected" %}</span>
+                  {% endif %}
                 </td>
                 <td>
-                  <a href="{% url 'catalog:hod_listing_feature_toggle' item.id %}" class="btn btn-sm {% if item.is_featured %}btn-warning text-dark{% else %}btn-outline-secondary{% endif %}" title="{% trans 'Toggle Featured on Homepage' %}">
-                    <i class="bi bi-star{% if item.is_featured %}-fill{% endif %}"></i>
-                  </a>
+                  <form method="post" action="{% url 'catalog:hod_listing_feature_toggle' item.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm {% if item.is_featured %}btn-warning text-dark{% else %}btn-outline-secondary{% endif %}" title="{% trans 'Toggle Featured on Homepage' %}">
+                      <i class="bi bi-star{% if item.is_featured %}-fill{% endif %}"></i>
+                    </button>
+                  </form>
                 </td>
                 <td class="text-end">
                   <div class="btn-group btn-group-sm">
@@ -160,10 +170,27 @@
                     <a href="{% url 'catalog:listing_detail' item.slug %}" class="btn btn-outline-primary" target="_blank" title="{% trans 'View Details' %}">
                       <i class="bi bi-eye"></i>
                     </a>
-                    <a href="{% url 'catalog:coordinator_listing_delete' item.id %}" class="btn btn-outline-danger" title="{% trans 'Delete' %}">
-                      <i class="bi bi-trash"></i>
-                    </a>
+                    {% if item.status != 'ARCHIVED' %}
+                      <a href="{% url 'catalog:coordinator_listing_delete' item.id %}" class="btn btn-outline-secondary" title="{% trans 'Archive' %}">
+                        <i class="bi bi-archive"></i>
+                      </a>
+                    {% endif %}
                   </div>
+                  {% if item.verification_status != 'VERIFIED' or item.verification_status == 'PENDING' %}
+                    <form method="post" action="{% url 'catalog:hod_listing_verification' item.id %}" class="d-inline mt-1">
+                      {% csrf_token %}
+                      {% if item.verification_status != 'VERIFIED' %}
+                        <button type="submit" name="decision" value="verify" class="btn btn-sm btn-success mt-1" title="{% trans 'Verify Listing' %}">
+                          <i class="bi bi-patch-check"></i>
+                        </button>
+                      {% endif %}
+                      {% if item.verification_status == 'PENDING' %}
+                        <button type="submit" name="decision" value="reject" class="btn btn-sm btn-outline-danger mt-1" title="{% trans 'Reject Verification' %}">
+                          <i class="bi bi-x-circle"></i>
+                        </button>
+                      {% endif %}
+                    </form>
+                  {% endif %}
                 </td>
               </tr>
             {% endfor %}

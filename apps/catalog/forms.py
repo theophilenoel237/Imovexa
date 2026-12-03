@@ -1,6 +1,14 @@
+import io
 import os
+import warnings
 from django import forms
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
 from django.utils.translation import gettext_lazy as _
+from PIL import Image, ImageOps, UnidentifiedImageError
+from pypdf import PdfReader
+from pypdf.errors import PdfReadError
 from .models import Listing, Location, ListingImage, Category, SubCategory
 
 
@@ -54,6 +62,7 @@ class ListingForm(forms.ModelForm):
         fields = [
             'title', 'title_fr', 'category', 'subcategory', 'listing_type',
             'price', 'currency', 'price_period', 'is_price_negotiable',
+            'rental_deposit', 'rental_agency_fee', 'rental_service_charge', 'rental_utility_charge',
             'status', 'description', 'description_fr',
             # Property specs
             'bedrooms', 'bathrooms', 'living_rooms', 'kitchen_type',
@@ -75,6 +84,10 @@ class ListingForm(forms.ModelForm):
             'currency': forms.TextInput(attrs={'class': 'form-control', 'value': 'FCFA'}),
             'price_period': forms.Select(attrs={'class': 'form-select'}),
             'is_price_negotiable': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'rental_deposit': forms.NumberInput(attrs={'class': 'form-control', 'min': '0'}),
+            'rental_agency_fee': forms.NumberInput(attrs={'class': 'form-control', 'min': '0'}),
+            'rental_service_charge': forms.NumberInput(attrs={'class': 'form-control', 'min': '0'}),
+            'rental_utility_charge': forms.NumberInput(attrs={'class': 'form-control', 'min': '0'}),
             'status': forms.Select(attrs={'class': 'form-select'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': _('Detailed description of the property or vehicle, neighborhood amenities, accessibility...')}),
             'description_fr': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': _('Description détaillée en français (Optionnel)...')}),
@@ -124,9 +137,96 @@ class MultipleFileField(forms.FileField):
         return result
 
 
+RASTER_IMAGE_FORMATS = {
+    'JPEG': 'jpg',
+    'PNG': 'png',
+    'WEBP': 'webp',
+}
+MAX_DOCUMENT_SIZE = 10 * 1024 * 1024
+MAX_IMAGE_PIXELS = 20_000_000
+
+
+def _sanitize_raster_image(uploaded_file, max_size):
+    if uploaded_file.size > max_size:
+        raise ValidationError(_("The image must be no larger than %(size)s MB.") % {
+            'size': max_size // (1024 * 1024),
+        })
+
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', Image.DecompressionBombWarning)
+            uploaded_file.seek(0)
+            with Image.open(uploaded_file) as image:
+                image_format = image.format
+                if image_format not in RASTER_IMAGE_FORMATS:
+                    raise ValidationError(_("Upload a JPEG, PNG, or WebP image."))
+                if image.width * image.height > MAX_IMAGE_PIXELS:
+                    raise ValidationError(_("The image dimensions are too large."))
+                image.verify()
+
+            uploaded_file.seek(0)
+            with Image.open(uploaded_file) as image:
+                image.load()
+                image = ImageOps.exif_transpose(image)
+                if image_format == 'JPEG':
+                    image = image.convert('RGB')
+                elif image_format == 'PNG' and image.mode == 'P':
+                    image = image.convert('RGBA' if 'transparency' in image.info else 'RGB')
+                elif image_format == 'WEBP' and image.mode not in ('RGB', 'RGBA'):
+                    image = image.convert('RGB')
+
+                output = io.BytesIO()
+                save_options = {'optimize': True}
+                if image_format in ('JPEG', 'WEBP'):
+                    save_options['quality'] = 90
+                if image_format == 'WEBP':
+                    save_options['method'] = 6
+                image.save(output, format=image_format, **save_options)
+    except ValidationError:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+        raise ValidationError(_("The uploaded file is not a valid supported image.")) from exc
+
+    if output.tell() > max_size:
+        raise ValidationError(_("The processed image is too large."))
+
+    name = os.path.splitext(os.path.basename(uploaded_file.name))[0] or 'image'
+    clean_file = ContentFile(
+        output.getvalue(),
+        name=f"{name}.{RASTER_IMAGE_FORMATS[image_format]}",
+    )
+    return clean_file
+
+
+def _validate_pdf(uploaded_file):
+    try:
+        uploaded_file.seek(0)
+        reader = PdfReader(uploaded_file, strict=True)
+        if reader.is_encrypted or not reader.pages:
+            raise ValidationError(_("Upload a readable PDF document with at least one page."))
+    except ValidationError:
+        raise
+    except (PdfReadError, ValueError, OSError) as exc:
+        raise ValidationError(_("The uploaded document is not a valid PDF file.")) from exc
+    finally:
+        uploaded_file.seek(0)
+    return uploaded_file
+
+
 class ListingPhotosUploadForm(forms.Form):
     """Form supporting batch image uploads for a listing."""
-    photos = MultipleFileField(label=_("Upload Photographs"), required=False)
+    photos = MultipleFileField(
+        label=_("Upload Photographs"),
+        required=False,
+        widget=MultipleFileInput(attrs={
+            'class': 'form-control',
+            'accept': '.jpg,.jpeg,.png,.webp',
+        }),
+    )
+
+    def clean_photos(self):
+        files = [file for file in (self.cleaned_data.get('photos') or []) if file]
+        return [_sanitize_raster_image(file, settings.MAX_UPLOAD_SIZE) for file in files]
 
 
 class ListingDocumentsUploadForm(forms.Form):
@@ -140,14 +240,19 @@ class ListingDocumentsUploadForm(forms.Form):
     )
 
     def clean_documents(self):
-        files = self.cleaned_data.get('documents') or []
+        files = [file for file in (self.cleaned_data.get('documents') or []) if file]
+        cleaned_files = []
         for file in files:
             extension = os.path.splitext(file.name)[1].lower()
             if extension not in {'.pdf', '.jpg', '.jpeg', '.png'}:
                 raise forms.ValidationError(_("Supporting documents must be PDF, JPG, or PNG files."))
-            if file.size > 10 * 1024 * 1024:
+            if file.size > MAX_DOCUMENT_SIZE:
                 raise forms.ValidationError(_("Each supporting document must be no larger than 10 MB."))
-        return files
+            if extension == '.pdf':
+                cleaned_files.append(_validate_pdf(file))
+            else:
+                cleaned_files.append(_sanitize_raster_image(file, MAX_DOCUMENT_SIZE))
+        return cleaned_files
 
 
 class CategoryForm(forms.ModelForm):

@@ -1,4 +1,6 @@
 from django import forms
+from django.db.models import Q
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from .models import Inquiry, InquiryMessage, Appointment, CustomerRating
 from apps.accounts.models import CustomUser
@@ -31,6 +33,15 @@ class PublicInquiryForm(forms.ModelForm):
         ],
         widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_visit_time_slot'})
     )
+    website = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': 'visually-hidden',
+            'tabindex': '-1',
+            'autocomplete': 'off',
+            'aria-hidden': 'true',
+        }),
+    )
 
     class Meta:
         model = Inquiry
@@ -49,6 +60,9 @@ class PublicInquiryForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
+        if cleaned_data.get('website'):
+            raise forms.ValidationError(_("This inquiry could not be accepted."))
+
         request_visit = cleaned_data.get('request_visit')
         visit_date = cleaned_data.get('visit_date')
         visit_time_slot = cleaned_data.get('visit_time_slot')
@@ -56,6 +70,8 @@ class PublicInquiryForm(forms.ModelForm):
         if request_visit:
             if not visit_date:
                 self.add_error('visit_date', _("Please specify your preferred visit date."))
+            elif visit_date < timezone.localdate():
+                self.add_error('visit_date', _("The requested visit date cannot be in the past."))
             if not visit_time_slot:
                 self.add_error('visit_time_slot', _("Please choose a preferred time slot."))
 
@@ -74,10 +90,13 @@ class InquiryAssignmentForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Only active coordinators and staff can be assigned
+        # Only active support staff and approved coordinators can be assigned.
         self.fields['assigned_to'].queryset = CustomUser.objects.filter(
             status=CustomUser.Status.ACTIVE,
-            is_active=True
+            is_active=True,
+        ).filter(
+            Q(role=CustomUser.Role.STAFF)
+            | Q(role=CustomUser.Role.COORDINATOR, is_approved=True)
         ).order_by('full_name')
         self.fields['assigned_to'].empty_label = _("-- Unassigned --")
 

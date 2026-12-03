@@ -1,6 +1,7 @@
 from datetime import timedelta
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -122,6 +123,11 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         return self.role == self.Role.STAFF
 
     @property
+    def whatsapp_link_number(self):
+        raw = (self.whatsapp_number or self.phone_number or '').strip()
+        return ''.join(ch for ch in raw if ch.isdigit())
+
+    @property
     def trial_ends_at(self):
         if not self.is_coordinator:
             return None
@@ -211,6 +217,12 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
     def reactivate(self, hod_user):
         """Reactivate a suspended account."""
+        if self.is_hod:
+            raise ValidationError(_('HOD accounts cannot be reactivated through coordinator account management.'))
+        if self.status != self.Status.SUSPENDED:
+            raise ValidationError(_('Only suspended accounts can be reactivated.'))
+        if self.is_coordinator and not self.is_approved:
+            raise ValidationError(_('A coordinator must already be approved before reactivation.'))
         self.status = self.Status.ACTIVE
         self.rejection_reason = ''
         self.save(update_fields=['status', 'rejection_reason'])
