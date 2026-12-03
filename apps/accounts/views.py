@@ -103,8 +103,9 @@ def login_view(request):
         email = request.POST.get('email', '').strip().casefold()[:254]
         client_ip = get_client_ip(request) or 'unknown'
         attempt_key = rate_limit_key('login', client_ip, email)
+        ip_attempt_key = rate_limit_key('login-ip', client_ip)
         form = LoginForm(request.POST)
-        if is_rate_limited(attempt_key, 5):
+        if is_rate_limited(attempt_key, 5) or is_rate_limited(ip_attempt_key, 10):
             form.add_error(None, _("Too many failed sign-in attempts. Please try again in 15 minutes."))
             return render(request, 'accounts/login.html', {'form': form}, status=429)
 
@@ -112,6 +113,7 @@ def login_view(request):
             user = form.get_user()
             if user:
                 reset_rate_limit(attempt_key)
+                reset_rate_limit(ip_attempt_key)
                 login(request, user)
                 ActivityLog.log(
                     actor=user,
@@ -138,6 +140,7 @@ def login_view(request):
             form.add_error(None, _("Invalid email or password."))
 
         record_rate_limit_attempt(attempt_key, 15 * 60)
+        record_rate_limit_attempt(ip_attempt_key, 15 * 60)
 
     else:
         form = LoginForm()

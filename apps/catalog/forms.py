@@ -206,7 +206,7 @@ def _validate_pdf(uploaded_file):
             raise ValidationError(_("Upload a readable PDF document with at least one page."))
     except ValidationError:
         raise
-    except (PdfReadError, ValueError, OSError) as exc:
+    except (PdfReadError, ValueError, OSError, EOFError) as exc:
         raise ValidationError(_("The uploaded document is not a valid PDF file.")) from exc
     finally:
         uploaded_file.seek(0)

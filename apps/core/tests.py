@@ -52,7 +52,12 @@ class LanguageSwitcherTests(TestCase):
 class ProductionSettingsTests(SimpleTestCase):
     def _settings_process(self, **environment):
         child_environment = os.environ.copy()
-        for key in ('DJANGO_DEBUG', 'DJANGO_SECRET_KEY', 'DJANGO_ALLOWED_HOSTS'):
+        for key in (
+            'DJANGO_DEBUG',
+            'DJANGO_SECRET_KEY',
+            'DJANGO_ALLOWED_HOSTS',
+            'DJANGO_TRUSTED_PROXY_IPS',
+        ):
             child_environment.pop(key, None)
         child_environment.update(environment)
         return subprocess.run(
@@ -77,11 +82,40 @@ class ProductionSettingsTests(SimpleTestCase):
 
     def test_production_settings_default_to_secure_values(self):
         result = self._settings_process(
-            DJANGO_SECRET_KEY='x' * 50,
+            DJANGO_SECRET_KEY='S3cure-Long-Random-Production-Key-8vQ!mT2nX7pL4wC9eR6zH0',
             DJANGO_ALLOWED_HOSTS='market.example.com',
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), 'False True True True')
+
+    def test_weak_placeholder_production_secret_fails_closed(self):
+        for secret in (
+            'change-in-production-with-a-secure-random-key',
+            'A' * 50,
+            '1234567890' * 5,
+        ):
+            with self.subTest(secret=secret[:20]):
+                result = self._settings_process(
+                    DJANGO_SECRET_KEY=secret,
+                    DJANGO_ALLOWED_HOSTS='market.example.com',
+                )
+                self.assertNotEqual(result.returncode, 0)
+
+    def test_legitimate_generated_secret_key_is_accepted(self):
+        result = self._settings_process(
+            DJANGO_SECRET_KEY='R7x!vK9mP2qL5nT8wY3cH6sD4fG1jB0eUaZ%&Q2nM8vP5kL9hX',
+            DJANGO_ALLOWED_HOSTS='market.example.com',
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_invalid_trusted_proxy_configuration_fails_closed(self):
+        result = self._settings_process(
+            DJANGO_SECRET_KEY='R7x!vK9mP2qL5nT8wY3cH6sD4fG1jB0eUaZ%&Q2nM8vP5kL9hX',
+            DJANGO_ALLOWED_HOSTS='market.example.com',
+            DJANGO_TRUSTED_PROXY_IPS='10.0.0.0/999,not-a-network',
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('DJANGO_TRUSTED_PROXY_IPS', result.stderr)
 
 
 class TrustedClientIpTests(SimpleTestCase):

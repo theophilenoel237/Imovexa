@@ -194,26 +194,29 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     def approve(self, hod_user):
         """Approve coordinator account by HOD."""
         self.is_approved = True
+        self.is_active = True
         self.status = self.Status.ACTIVE
         self.approved_by = hod_user
         self.approved_at = timezone.now()
         self.trial_started_at = self.approved_at
         self.rejection_reason = ''
-        self.save(update_fields=['is_approved', 'status', 'approved_by', 'approved_at', 'trial_started_at', 'rejection_reason'])
+        self.save(update_fields=['is_active', 'is_approved', 'status', 'approved_by', 'approved_at', 'trial_started_at', 'rejection_reason'])
 
     def reject(self, hod_user, reason=''):
         """Reject coordinator account by HOD."""
         self.is_approved = False
+        self.is_active = False
         self.status = self.Status.REJECTED
         self.approved_by = hod_user
         self.rejection_reason = reason
-        self.save(update_fields=['is_approved', 'status', 'approved_by', 'rejection_reason'])
+        self.save(update_fields=['is_active', 'is_approved', 'status', 'approved_by', 'rejection_reason'])
 
     def suspend(self, hod_user, reason=''):
         """Suspend an account."""
+        self.is_active = False
         self.status = self.Status.SUSPENDED
         self.rejection_reason = reason
-        self.save(update_fields=['status', 'rejection_reason'])
+        self.save(update_fields=['is_active', 'status', 'rejection_reason'])
 
     def reactivate(self, hod_user):
         """Reactivate a suspended account."""
@@ -223,9 +226,10 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
             raise ValidationError(_('Only suspended accounts can be reactivated.'))
         if self.is_coordinator and not self.is_approved:
             raise ValidationError(_('A coordinator must already be approved before reactivation.'))
+        self.is_active = True
         self.status = self.Status.ACTIVE
         self.rejection_reason = ''
-        self.save(update_fields=['status', 'rejection_reason'])
+        self.save(update_fields=['is_active', 'status', 'rejection_reason'])
 
 
 class PlanSubscription(models.Model):

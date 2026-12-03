@@ -29,14 +29,30 @@ except ImportError:
 # Production deployments must provide a strong key and explicit allowed hosts.
 DEBUG = _environment_flag('DJANGO_DEBUG', False)
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
-if (
-    not SECRET_KEY
-    or SECRET_KEY.startswith('django-insecure-')
-    or SECRET_KEY in {
-        'change-in-production-with-a-secure-random-key',
-        'replace-with-a-long-random-secret-for-local-development',
-    }
-):
+
+def _is_insecure_secret_key(value):
+    if not value:
+        return True
+    normalized = value.strip().lower()
+    placeholders = (
+        'change-in-production',
+        'replace-with',
+        'django-insecure',
+        'secret-key',
+        'changeme',
+        'example',
+    )
+    if any(marker in normalized for marker in placeholders):
+        return True
+    if len(normalized) < 50:
+        return True
+    if len(set(normalized)) < 12:
+        return True
+    if normalized == normalized[0] * len(normalized):
+        return True
+    return False
+
+if _is_insecure_secret_key(SECRET_KEY):
     if not DEBUG:
         raise ImproperlyConfigured('Set DJANGO_SECRET_KEY to a strong, unique value when DEBUG is disabled.')
     SECRET_KEY = get_random_secret_key()
@@ -68,6 +84,14 @@ TRUSTED_PROXY_IPS = [
     for address in os.getenv('DJANGO_TRUSTED_PROXY_IPS', '').split(',')
     if address.strip()
 ]
+try:
+    import ipaddress
+    for proxy_network in TRUSTED_PROXY_IPS:
+        ipaddress.ip_network(proxy_network, strict=False)
+except (ImportError, ValueError) as exc:
+    raise ImproperlyConfigured(
+        'DJANGO_TRUSTED_PROXY_IPS must contain comma-separated valid IP addresses or CIDR networks.'
+    ) from exc
 CACHES = {
     'default': {
         'BACKEND': os.getenv(

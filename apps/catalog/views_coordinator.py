@@ -9,6 +9,7 @@ from .models import Listing, Location, ListingImage, ListingDocument, Category, 
 from .forms import ListingForm, LocationForm, ListingPhotosUploadForm, ListingDocumentsUploadForm
 from apps.accounts.permissions import coordinator_plan_required
 from apps.core.models import ActivityLog
+from apps.core.network import safe_internal_redirect
 
 
 @coordinator_plan_required
@@ -260,8 +261,7 @@ def coordinator_listing_status_update_view(request, listing_id):
             messages.success(request, f"Status of {listing.reference_code} changed to {listing.get_status_display()}.")
 
     # Redirect back to referring page or listings list
-    next_url = request.META.get('HTTP_REFERER')
-    return redirect(next_url or 'catalog:coordinator_listings')
+    return redirect(safe_internal_redirect(request, 'catalog:coordinator_listings'))
 
 
 @coordinator_plan_required

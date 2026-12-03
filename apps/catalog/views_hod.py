@@ -13,6 +13,7 @@ from .forms import CategoryForm, SubCategoryForm
 from apps.accounts.models import CustomUser
 from apps.accounts.permissions import hod_required
 from apps.core.models import ActivityLog
+from apps.core.network import safe_internal_redirect
 
 
 @hod_required
@@ -95,7 +96,7 @@ def hod_listing_toggle_featured_view(request, listing_id):
         request=request
     )
     messages.success(request, f"Listing {listing.reference_code} is now {state}.")
-    return redirect(request.META.get('HTTP_REFERER') or 'catalog:hod_all_listings')
+    return redirect(safe_internal_redirect(request, 'catalog:hod_all_listings'))
 
 
 @hod_required
@@ -133,7 +134,7 @@ def hod_listing_verification_view(request, listing_id):
         })
     else:
         messages.error(request, _("Unknown verification decision."))
-    return redirect(request.META.get('HTTP_REFERER') or 'catalog:hod_all_listings')
+    return redirect(safe_internal_redirect(request, 'catalog:hod_all_listings'))
 
 
 @hod_required

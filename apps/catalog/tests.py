@@ -1,7 +1,7 @@
 import io
 from pathlib import Path
 from PIL import Image
-from pypdf import PdfWriter
+from pypdf import PdfReader, PdfWriter
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, Client
 from django.urls import reverse
@@ -316,6 +316,26 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
         self.listing_chirak.refresh_from_db()
         self.assertFalse(self.listing_chirak.is_featured)
 
+    def test_hod_listing_redirect_rejects_untrusted_referrers(self):
+        self.client.force_login(self.hod)
+        url = reverse('catalog:hod_listing_feature_toggle', kwargs={'listing_id': self.listing_chirak.id})
+        fallback = reverse('catalog:hod_all_listings')
+
+        response = self.client.post(url, HTTP_REFERER='/catalog/hod/listings/?status=all')
+        self.assertRedirects(response, '/catalog/hod/listings/?status=all', fetch_redirect_response=False)
+
+        response = self.client.post(url, HTTP_REFERER='https://attacker.example/phish')
+        self.assertRedirects(response, fallback, fetch_redirect_response=False)
+
+        response = self.client.post(url, HTTP_REFERER='://malformed')
+        self.assertRedirects(response, fallback, fetch_redirect_response=False)
+
+        response = self.client.post(url)
+        self.assertRedirects(response, fallback, fetch_redirect_response=False)
+
+        self.listing_chirak.refresh_from_db()
+        self.assertFalse(self.listing_chirak.is_featured)
+
         response = self.client.post(url)
         self.assertRedirects(response, reverse('catalog:hod_all_listings'))
         self.listing_chirak.refresh_from_db()
@@ -555,6 +575,40 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
             b'%PDF-1.4\nthis is not a valid PDF\n%%EOF\n',
         )
         self.assertFalse(ListingDocumentsUploadForm(files={'documents': [invalid_pdf]}).is_valid())
+        invalid_pdf.seek(0)
+        self.assertEqual(invalid_pdf.tell(), 0)
+
+        not_pdf = SimpleUploadedFile('ownership.pdf', b'<html>not a pdf</html>', content_type='application/pdf')
+        self.assertFalse(ListingDocumentsUploadForm(files={'documents': [not_pdf]}).is_valid())
+        not_pdf.seek(0)
+        self.assertEqual(not_pdf.tell(), 0)
+
+        truncated_pdf = SimpleUploadedFile(
+            'corrupted.pdf',
+            pdf_buffer.getvalue()[:12] if 'pdf_buffer' in locals() else b'%PDF-1.4',
+            content_type='application/pdf',
+        )
+        self.assertFalse(ListingDocumentsUploadForm(files={'documents': [truncated_pdf]}).is_valid())
+        truncated_pdf.seek(0)
+        self.assertEqual(truncated_pdf.tell(), 0)
+
+        empty_buffer = io.BytesIO()
+        empty_writer = PdfWriter()
+        empty_writer.write(empty_buffer)
+        empty_pdf = SimpleUploadedFile('empty.pdf', empty_buffer.getvalue(), content_type='application/pdf')
+        self.assertFalse(ListingDocumentsUploadForm(files={'documents': [empty_pdf]}).is_valid())
+        empty_pdf.seek(0)
+        self.assertEqual(empty_pdf.tell(), 0)
+
+        encrypted_buffer = io.BytesIO()
+        encrypted_writer = PdfWriter()
+        encrypted_writer.add_blank_page(width=72, height=72)
+        encrypted_writer.encrypt('test-password')
+        encrypted_writer.write(encrypted_buffer)
+        encrypted_pdf = SimpleUploadedFile('encrypted.pdf', encrypted_buffer.getvalue(), content_type='application/pdf')
+        self.assertFalse(ListingDocumentsUploadForm(files={'documents': [encrypted_pdf]}).is_valid())
+        encrypted_pdf.seek(0)
+        self.assertEqual(encrypted_pdf.tell(), 0)
 
         pdf_buffer = io.BytesIO()
         pdf_writer = PdfWriter()
@@ -565,6 +619,10 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
         )
         document_form = ListingDocumentsUploadForm(files={'documents': [valid_pdf]})
         self.assertTrue(document_form.is_valid(), document_form.errors)
+        valid_pdf.seek(0)
+        self.assertEqual(valid_pdf.tell(), 0)
+        self.assertEqual(len(PdfReader(valid_pdf).pages), 1)
+        valid_pdf.seek(0)
 
     def test_sale_listing_requires_documents_and_admin_approval(self):
         """For Sale listings require supporting documents and HOD approval before appearing publicly."""

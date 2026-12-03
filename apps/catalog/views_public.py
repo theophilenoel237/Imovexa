@@ -22,7 +22,7 @@ from apps.inquiries.forms import PublicInquiryForm
 from apps.inquiries.models import Inquiry, Appointment
 from apps.core.models import ActivityLog
 from apps.core.notifications import deliver_notification_email
-from apps.core.network import get_client_ip
+from apps.core.network import get_client_ip, safe_internal_redirect
 from apps.core.rate_limit import is_rate_limited, rate_limit_key, record_rate_limit_attempt
 
 
@@ -658,7 +658,8 @@ def favorite_toggle_view(request, listing_id):
             path=request.get_full_path(),
         )
         messages.success(request, _("Listing added to favourites."))
-    return redirect(request.META.get('HTTP_REFERER') or 'catalog:listing_detail', slug=listing.slug)
+    fallback = reverse('catalog:listing_detail', kwargs={'slug': listing.slug})
+    return redirect(safe_internal_redirect(request, fallback))
 
 
 @login_required
@@ -677,7 +678,7 @@ def saved_search_create_view(request):
     name = request.POST.get('name', '').strip()
     if not name:
         messages.error(request, _("Give this saved search a name."))
-        return redirect(request.META.get('HTTP_REFERER') or 'catalog:search')
+        return redirect(safe_internal_redirect(request, reverse('catalog:search')))
 
     filters = {
         key: value
@@ -690,7 +691,7 @@ def saved_search_create_view(request):
         filters=filters,
     )
     messages.success(request, _("Search saved. You can manage its alerts from My Saved Searches."))
-    return redirect(request.META.get('HTTP_REFERER') or 'catalog:search')
+    return redirect(safe_internal_redirect(request, reverse('catalog:search')))
 
 
 @login_required
@@ -723,7 +724,7 @@ def comparison_toggle_view(request, listing_id):
     else:
         if len(ids) >= 4:
             messages.warning(request, _("You can compare up to 4 listings at a time."))
-            return redirect(request.META.get('HTTP_REFERER') or 'catalog:comparison')
+            return redirect(safe_internal_redirect(request, reverse('catalog:comparison')))
         ids.append(listing.id)
         MarketplaceAnalyticsEvent.objects.create(
             event_type=MarketplaceAnalyticsEvent.EventType.COMPARISON,
@@ -737,7 +738,7 @@ def comparison_toggle_view(request, listing_id):
         messages.success(request, _("Listing added to comparison."))
     request.session['comparison_listing_ids'] = ids
     request.session.modified = True
-    return redirect(request.META.get('HTTP_REFERER') or 'catalog:comparison')
+    return redirect(safe_internal_redirect(request, reverse('catalog:comparison')))
 
 
 def comparison_view(request):

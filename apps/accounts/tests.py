@@ -1,4 +1,7 @@
 from datetime import timedelta
+from unittest.mock import patch
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.test import TestCase, Client, override_settings
@@ -157,6 +160,26 @@ class AccountsAuthenticationAndPermissionsTests(TestCase):
         self.assertEqual(response.status_code, 429)
         self.assertContains(response, 'Too many failed sign-in attempts', status_code=429)
 
+    def test_login_ip_limit_applies_across_different_identifiers(self):
+        url = reverse('accounts:login')
+        for attempt in range(10):
+            response = self.client.post(
+                url,
+                {
+                    'email': f'unknown-{attempt}@imovexa.cm',
+                    'password': 'IncorrectPass123!',
+                },
+                REMOTE_ADDR='198.51.100.92',
+            )
+            self.assertLess(response.status_code, 500)
+
+        response = self.client.post(
+            url,
+            {'email': 'another-identifier@imovexa.cm', 'password': 'IncorrectPass123!'},
+            REMOTE_ADDR='198.51.100.92',
+        )
+        self.assertEqual(response.status_code, 429)
+
     def test_hod_can_approve_coordinator(self):
         """HOD can review and approve a pending coordinator."""
         self.client.force_login(self.hod)
@@ -195,6 +218,37 @@ class AccountsAuthenticationAndPermissionsTests(TestCase):
         detail_resp = self.client.get(reverse('accounts:hod_account_detail', kwargs={'user_id': staff_agent.id}))
         self.assertEqual(detail_resp.status_code, 200)
         self.assertContains(detail_resp, staff_agent.full_name)
+
+    @patch('apps.accounts.management.commands.change_hod_credentials.getpass.getpass')
+    def test_change_hod_credentials_prompts_for_password_and_validates_confirmation(self, mock_getpass):
+        mock_getpass.side_effect = [
+            'S3cure-Random-HOD-Password!927',
+            'S3cure-Random-HOD-Password!927',
+        ]
+        call_command(
+            'change_hod_credentials',
+            email='rotated.hod@imovexa.cm',
+        )
+        self.hod.refresh_from_db()
+        self.assertEqual(self.hod.email, 'rotated.hod@imovexa.cm')
+        self.assertTrue(self.hod.check_password('S3cure-Random-HOD-Password!927'))
+
+    @patch('apps.accounts.management.commands.change_hod_credentials.getpass.getpass')
+    def test_change_hod_credentials_rejects_password_mismatch(self, mock_getpass):
+        mock_getpass.side_effect = ['S3cure-Random-HOD-Password!927', 'different-password']
+        with self.assertRaises(CommandError):
+            call_command(
+                'change_hod_credentials',
+                email='rotated.hod@imovexa.cm',
+            )
+
+    def test_change_hod_credentials_does_not_accept_password_argument(self):
+        with self.assertRaises(TypeError):
+            call_command(
+                'change_hod_credentials',
+                email='rotated.hod@imovexa.cm',
+                password='secret-in-command-history',
+            )
 
     def test_hod_cannot_change_another_hod_account(self):
         other_hod = CustomUser.objects.create_superuser(
@@ -235,6 +289,8 @@ class AccountsAuthenticationAndPermissionsTests(TestCase):
 
     def test_only_approved_suspended_coordinators_can_be_reactivated(self):
         self.coord_approved.suspend(self.hod, reason='Temporary review')
+        self.coord_approved.refresh_from_db()
+        self.assertFalse(self.coord_approved.is_active)
         self.client.force_login(self.hod)
         url = reverse('accounts:hod_account_detail', kwargs={'user_id': self.coord_approved.id})
         detail = self.client.get(url)
@@ -250,6 +306,7 @@ class AccountsAuthenticationAndPermissionsTests(TestCase):
         )
         self.coord_approved.refresh_from_db()
         self.assertEqual(self.coord_approved.status, CustomUser.Status.ACTIVE)
+        self.assertTrue(self.coord_approved.is_active)
         self.assertTrue(self.coord_approved.is_approved)
 
         self.coord_pending.reject(self.hod, reason='Not approved')
