@@ -101,9 +101,13 @@ def login_view(request):
 
     if request.method == 'POST':
         email = request.POST.get('email', '').strip().casefold()[:254]
-        client_ip = get_client_ip(request) or 'unknown'
-        attempt_key = rate_limit_key('login', client_ip, email)
-        ip_attempt_key = rate_limit_key('login-ip', client_ip)
+        client_ip = get_client_ip(request)
+        resolved_ip = client_ip or 'unknown'
+        attempt_key = rate_limit_key('login', resolved_ip, email)
+        ip_attempt_key = rate_limit_key(
+            'login-ip',
+            resolved_ip,
+        )
         form = LoginForm(request.POST)
         if is_rate_limited(attempt_key, 5) or is_rate_limited(ip_attempt_key, 10):
             form.add_error(None, _("Too many failed sign-in attempts. Please try again in 15 minutes."))

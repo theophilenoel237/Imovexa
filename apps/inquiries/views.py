@@ -90,24 +90,33 @@ def hod_central_inbox_view(request):
 @staff_or_hod_required
 def coordinator_inbox_view(request):
     """
-    Assigned Inquiries Workspace:
-    Shows inquiries assigned to the current logged-in coordinator or support staff.
+    Inquiry workspace:
+    Coordinators see assigned inquiries and inquiries for listings they own.
+    Support staff see only assigned inquiries. HOD users retain full access.
     """
-    inquiries = Inquiry.objects.filter(
-        assigned_to=request.user
-    ).select_related('listing', 'assigned_to').order_by('-created_at')
+    if request.user.is_hod:
+        inquiries = Inquiry.objects.all()
+    elif request.user.is_support_staff:
+        inquiries = Inquiry.objects.filter(assigned_to=request.user)
+    else:
+        inquiries = Inquiry.objects.filter(
+            Q(assigned_to=request.user) | Q(listing__coordinator=request.user)
+        )
+    inquiries = inquiries.select_related(
+        'listing', 'assigned_to'
+    ).distinct().order_by('-created_at')
 
     status_filter = request.GET.get('status', 'all')
     if status_filter != 'all':
         inquiries = inquiries.filter(status=status_filter.upper())
 
+    base_inquiries = inquiries
     stats = {
-        'total': Inquiry.objects.filter(assigned_to=request.user).count(),
-        'pending_action': Inquiry.objects.filter(
-            assigned_to=request.user,
+        'total': base_inquiries.count(),
+        'pending_action': base_inquiries.filter(
             status__in=[Inquiry.Status.NEW, Inquiry.Status.ASSIGNED, Inquiry.Status.IN_PROGRESS]
         ).count(),
-        'resolved': Inquiry.objects.filter(assigned_to=request.user, status=Inquiry.Status.RESOLVED).count(),
+        'resolved': base_inquiries.filter(status=Inquiry.Status.RESOLVED).count(),
     }
 
     return render(request, 'inquiries/coordinator_inbox.html', {

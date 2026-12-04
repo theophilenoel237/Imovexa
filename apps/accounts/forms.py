@@ -181,9 +181,9 @@ class CoordinatorApprovalActionForm(forms.Form):
                 choices.append(('reactivate', self.ACTION_LABELS['reactivate']))
         elif target.is_support_staff:
             choices = []
-            if target.is_active and target.status == CustomUser.Status.ACTIVE:
+            if target.status == CustomUser.Status.ACTIVE:
                 choices.append(('suspend', self.ACTION_LABELS['suspend']))
-            elif target.is_active and target.status == CustomUser.Status.SUSPENDED:
+            elif target.status == CustomUser.Status.SUSPENDED:
                 choices.append(('reactivate', self.ACTION_LABELS['reactivate']))
         else:
             choices = []

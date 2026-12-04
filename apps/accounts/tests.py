@@ -11,6 +11,7 @@ from apps.accounts.models import CustomUser, PlanSubscription, RegistrationFinge
 from apps.catalog.models import Category, SubCategory, Location, Listing
 from apps.inquiries.models import Inquiry
 from apps.core.models import ActivityLog
+from apps.accounts.forms import CoordinatorApprovalActionForm
 
 
 class AccountsAuthenticationAndPermissionsTests(TestCase):
@@ -180,6 +181,24 @@ class AccountsAuthenticationAndPermissionsTests(TestCase):
         )
         self.assertEqual(response.status_code, 429)
 
+    @patch('apps.accounts.views.get_client_ip', return_value=None)
+    def test_unknown_login_ip_uses_conservative_shared_fallback(self, get_ip):
+        url = reverse('accounts:login')
+        for attempt in range(10):
+            response = self.client.post(
+                url,
+                {
+                    'email': f'unresolved-{attempt}@imovexa.cm',
+                    'password': 'IncorrectPass123!',
+                },
+            )
+            self.assertLess(response.status_code, 500)
+        response = self.client.post(
+            url,
+            {'email': 'unrelated@imovexa.cm', 'password': 'IncorrectPass123!'},
+        )
+        self.assertEqual(response.status_code, 429)
+
     def test_hod_can_approve_coordinator(self):
         """HOD can review and approve a pending coordinator."""
         self.client.force_login(self.hod)
@@ -286,6 +305,66 @@ class AccountsAuthenticationAndPermissionsTests(TestCase):
         self.assertEqual(response.status_code, 403)
         staff_agent.refresh_from_db()
         self.assertEqual(staff_agent.status, CustomUser.Status.ACTIVE)
+
+    def test_support_staff_suspension_and_reactivation_workflow(self):
+        staff = CustomUser.objects.create_user(
+            email='support.reactivation@imovexa.cm',
+            password='TestPassword123!',
+            full_name='Support Reactivation',
+            role=CustomUser.Role.STAFF,
+            status=CustomUser.Status.ACTIVE,
+            is_active=True,
+        )
+        self.client.force_login(self.hod)
+        url = reverse('accounts:hod_account_detail', kwargs={'user_id': staff.id})
+
+        detail = self.client.get(url)
+        self.assertIn(
+            ('suspend', 'Suspend Account'),
+            list(detail.context['action_form'].fields['action'].choices),
+        )
+        suspend_response = self.client.post(url, {'action': 'suspend', 'reason': 'Temporary suspension'})
+        self.assertRedirects(
+            suspend_response,
+            reverse('accounts:hod_coordinator_detail', kwargs={'user_id': staff.id}),
+        )
+        staff.refresh_from_db()
+        self.assertFalse(staff.is_active)
+        self.assertEqual(staff.status, CustomUser.Status.SUSPENDED)
+
+        detail = self.client.get(url)
+        self.assertIn(
+            ('reactivate', 'Reactivate Account'),
+            list(detail.context['action_form'].fields['action'].choices),
+        )
+        reactivate_response = self.client.post(url, {'action': 'reactivate'})
+        self.assertRedirects(
+            reactivate_response,
+            reverse('accounts:hod_coordinator_detail', kwargs={'user_id': staff.id}),
+        )
+        staff.refresh_from_db()
+        self.assertTrue(staff.is_active)
+        self.assertEqual(staff.status, CustomUser.Status.ACTIVE)
+
+        staff.suspend(self.hod)
+        staff.refresh_from_db()
+        self.client.logout()
+        suspended_login = self.client.post(reverse('accounts:login'), {
+            'email': staff.email,
+            'password': 'TestPassword123!',
+        })
+        self.assertNotIn('_auth_user_id', suspended_login.wsgi_request.session)
+
+        staff.reactivate(hod_user=self.hod)
+        reactivated_login = self.client.post(reverse('accounts:login'), {
+            'email': staff.email,
+            'password': 'TestPassword123!',
+        })
+        self.assertIn('_auth_user_id', reactivated_login.wsgi_request.session)
+
+        choices = list(CoordinatorApprovalActionForm(target=staff).fields['action'].choices)
+        self.assertNotIn(('approve', 'Approve Account'), choices)
+        self.assertNotIn(('reject', 'Reject Application'), choices)
 
     def test_only_approved_suspended_coordinators_can_be_reactivated(self):
         self.coord_approved.suspend(self.hod, reason='Temporary review')

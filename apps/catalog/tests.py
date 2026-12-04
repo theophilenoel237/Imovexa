@@ -179,6 +179,17 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
 
         self.assertIn('subcategory', error.exception.message_dict)
 
+    def test_listing_save_enforces_category_subcategory_consistency(self):
+        vehicle_category = Category.objects.create(
+            name='Direct ORM Cars',
+            category_type=Category.CategoryType.VEHICLE,
+        )
+        listing = Listing.objects.get(pk=self.listing_chirak.pk)
+        listing.category = vehicle_category
+
+        with self.assertRaises(ValidationError):
+            listing.save()
+
     def test_listing_rejects_invalid_price_and_location_coordinates(self):
         listing = Listing.objects.get(pk=self.listing_chirak.pk)
         listing.price = 0

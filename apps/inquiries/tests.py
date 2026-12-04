@@ -208,6 +208,9 @@ class InquiriesAndAppointmentsWorkflowTests(TestCase):
 
         self.assertIn('__all__', error.exception.message_dict)
 
+        with self.assertRaises(ValidationError):
+            appointment.save()
+
     def test_honeypot_submission_is_rejected(self):
         response = self.client.post(
             reverse('catalog:listing_detail', kwargs={'slug': self.listing.slug}),
@@ -252,6 +255,87 @@ class InquiriesAndAppointmentsWorkflowTests(TestCase):
         )
         self.assertEqual(response.status_code, 429)
         self.assertEqual(Inquiry.objects.count(), 5)
+
+    def test_coordinator_inbox_visibility_matches_thread_access_policy(self):
+        assigned = Inquiry.objects.create(
+            listing=self.listing,
+            assigned_to=self.coord,
+            customer_name='Assigned Client',
+            customer_phone='+237 600 00 00 10',
+            message='Assigned inquiry',
+        )
+        owned_only = Inquiry.objects.create(
+            listing=self.listing,
+            customer_name='Owned Listing Client',
+            customer_phone='+237 600 00 00 11',
+            message='Owned listing inquiry',
+        )
+        both = Inquiry.objects.create(
+            listing=self.listing,
+            assigned_to=self.coord,
+            customer_name='Both Conditions Client',
+            customer_phone='+237 600 00 00 12',
+            message='Assigned and owned inquiry',
+        )
+
+        other_coord = CustomUser.objects.create_user(
+            email='other.inbox@imovexa.cm',
+            password='TestPassword123!',
+            full_name='Other Inbox Coordinator',
+            role=CustomUser.Role.COORDINATOR,
+            status=CustomUser.Status.ACTIVE,
+            is_approved=True,
+        )
+        other_location = Location.objects.create(quarter_or_neighborhood='Akwa', city='Douala')
+        other_listing = Listing.objects.create(
+            reference_code='IMX-INQ-OTHER-INBOX',
+            title='Other Coordinator Listing',
+            coordinator=other_coord,
+            category=self.listing.category,
+            subcategory=self.listing.subcategory,
+            location=other_location,
+            price=60000,
+            description='Not visible to the original coordinator.',
+        )
+        unrelated = Inquiry.objects.create(
+            listing=other_listing,
+            customer_name='Unrelated Client',
+            customer_phone='+237 600 00 00 13',
+            message='Unrelated inquiry',
+        )
+
+        self.client.force_login(self.coord)
+        response = self.client.get(reverse('inquiries:coordinator_inbox'))
+        visible_ids = set(response.context['inquiries'].values_list('id', flat=True))
+        self.assertIn(assigned.id, visible_ids)
+        self.assertIn(owned_only.id, visible_ids)
+        self.assertIn(both.id, visible_ids)
+        self.assertNotIn(unrelated.id, visible_ids)
+        self.assertEqual(len(visible_ids), len(response.context['inquiries']))
+
+        thread_url = reverse('inquiries:inquiry_thread', kwargs={'inquiry_id': unrelated.id})
+        self.assertEqual(self.client.get(thread_url).status_code, 403)
+
+        staff = CustomUser.objects.create_user(
+            email='staff.inbox@imovexa.cm',
+            password='TestPassword123!',
+            full_name='Inbox Support',
+            role=CustomUser.Role.STAFF,
+            status=CustomUser.Status.ACTIVE,
+            is_active=True,
+        )
+        unrelated.assigned_to = staff
+        unrelated.save(update_fields=['assigned_to'])
+        self.client.force_login(staff)
+        staff_response = self.client.get(reverse('inquiries:coordinator_inbox'))
+        staff_ids = set(staff_response.context['inquiries'].values_list('id', flat=True))
+        self.assertEqual(staff_ids, {unrelated.id})
+
+        self.client.force_login(self.hod)
+        hod_response = self.client.get(reverse('inquiries:coordinator_inbox'))
+        hod_ids = set(hod_response.context['inquiries'].values_list('id', flat=True))
+        self.assertIn(unrelated.id, hod_ids)
+        self.assertIn(assigned.id, hod_ids)
 
     def test_inquiry_thread_access_is_limited_to_hod_assignee_and_listing_coordinator(self):
         inquiry = Inquiry.objects.create(

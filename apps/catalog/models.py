@@ -446,6 +446,7 @@ class Listing(models.Model):
         if self.status == self.Status.AVAILABLE and not self.published_at:
             self.published_at = timezone.now()
 
+        self.full_clean()
         super().save(*args, **kwargs)
 
     def __str__(self):

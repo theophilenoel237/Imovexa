@@ -238,6 +238,7 @@ class Appointment(models.Model):
             raise ValidationError(errors)
 
     def save(self, *args, **kwargs):
+        self.full_clean()
         if self.listing_id:
             if not self.listing_reference:
                 self.listing_reference = self.listing.reference_code
