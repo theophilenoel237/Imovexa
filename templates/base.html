@@ -28,6 +28,7 @@
   {% block extra_head %}{% endblock %}
 </head>
 <body>
+  <a class="visually-hidden-focusable skip-link" href="#main-content">{% trans "Skip to main content" %}</a>
 
   <!-- Global Header / Navbar -->
   <header>
@@ -332,7 +333,7 @@
   </div>
 
   <!-- Main Content Block -->
-  <main>
+  <main id="main-content" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
 

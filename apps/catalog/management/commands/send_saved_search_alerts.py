@@ -1,6 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.db.models import Q
 from django.utils import timezone
+import math
 
 from apps.catalog.models import (
     Listing,
@@ -72,14 +73,50 @@ class Command(BaseCommand):
                 listings = listings.filter(transmission=filters['transmission'])
             if filters.get('fuel_type'):
                 listings = listings.filter(fuel_type=filters['fuel_type'])
+            if filters.get('vehicle_color'):
+                listings = listings.filter(
+                    vehicle_color__icontains=filters['vehicle_color']
+                )
             if filters.get('verified') == '1':
                 listings = listings.filter(
                     verification_status=Listing.VerificationStatus.VERIFIED
                 )
 
-            listings = listings.select_related(
-                'category', 'subcategory', 'location'
-            ).distinct().order_by('-created_at')[:20]
+            if filters.get('lat') and filters.get('lng'):
+                try:
+                    origin_lat = float(filters['lat'])
+                    origin_lng = float(filters['lng'])
+                    radius_km = float(filters.get('radius') or '25')
+                    if not (-90 <= origin_lat <= 90 and -180 <= origin_lng <= 180 and radius_km > 0):
+                        raise ValueError
+                except (TypeError, ValueError):
+                    origin_lat = origin_lng = radius_km = None
+
+                if origin_lat is not None:
+                    nearby = []
+                    for listing in listings.select_related('location'):
+                        if listing.location.latitude is None or listing.location.longitude is None:
+                            continue
+                        lat1 = math.radians(origin_lat)
+                        lng1 = math.radians(origin_lng)
+                        lat2 = math.radians(float(listing.location.latitude))
+                        lng2 = math.radians(float(listing.location.longitude))
+                        dlat = lat2 - lat1
+                        dlng = lng2 - lng1
+                        value = (
+                            math.sin(dlat / 2) ** 2
+                            + math.cos(lat1) * math.cos(lat2) * math.sin(dlng / 2) ** 2
+                        )
+                        distance = 6371.0 * 2 * math.asin(math.sqrt(value))
+                        if distance <= radius_km:
+                            nearby.append(listing)
+                    nearby.sort(key=lambda listing: listing.created_at, reverse=True)
+                    listings = nearby[:20]
+
+            if hasattr(listings, 'select_related'):
+                listings = listings.select_related(
+                    'category', 'subcategory', 'location'
+                ).distinct().order_by('-created_at')[:20]
             if not listings:
                 continue
 

@@ -500,6 +500,32 @@ class Listing(models.Model):
     def is_property(self):
         return self.category.category_type in [Category.CategoryType.PROPERTY, Category.CategoryType.COMMERCIAL]
 
+    @property
+    def rental_initial_cost(self):
+        if self.listing_type != self.TransactionType.RENT:
+            return None
+        return sum(
+            (amount for amount in (
+                self.price,
+                self.rental_deposit,
+                self.rental_agency_fee,
+            ) if amount is not None),
+            start=0,
+        )
+
+    @property
+    def rental_estimated_monthly_cost(self):
+        if self.listing_type != self.TransactionType.RENT:
+            return None
+        return sum(
+            (amount for amount in (
+                self.price,
+                self.rental_service_charge,
+                self.rental_utility_charge,
+            ) if amount is not None),
+            start=0,
+        )
+
 
 class ListingImage(models.Model):
     """Multiple images for a single listing."""

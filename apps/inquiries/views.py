@@ -231,6 +231,28 @@ def inquiry_thread_view(request, inquiry_id):
                     request=request
                 )
                 messages.success(request, f"Inquiry assigned to {assigned_to_name}.")
+                if updated_inquiry.assigned_to and updated_inquiry.customer_email:
+                    delivered = deliver_notification_email(
+                        subject=_("Your Imovexa inquiry %(reference)s has been assigned") % {
+                            'reference': updated_inquiry.reference_number,
+                        },
+                        body=_(
+                            "Hello %(name)s,\n\n"
+                            "Your inquiry %(reference)s has been assigned to %(assignee)s for follow-up.\n"
+                            "We will contact you through your preferred channel."
+                        ) % {
+                            'name': updated_inquiry.customer_name,
+                            'reference': updated_inquiry.reference_number,
+                            'assignee': assigned_to_name,
+                        },
+                        recipients=[updated_inquiry.customer_email],
+                        reply_to=settings.IMOVEXA_SUPPORT_EMAIL,
+                    )
+                    if not delivered:
+                        messages.warning(
+                            request,
+                            _("The inquiry was assigned, but the customer assignment notification could not be delivered."),
+                        )
                 return redirect('inquiries:inquiry_thread', inquiry_id=inquiry.id)
 
         # 3. Appointment update (Confirm, Reschedule, Complete, Cancel)

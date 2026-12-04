@@ -10,6 +10,7 @@ urlpatterns = [
     path('sitemap.xml', views_public.sitemap_xml_view, name='sitemap'),
     path('static/manifest.json', views_public.manifest_view, name='manifest'),
     path('static/service-worker.js', views_public.service_worker_view, name='service_worker'),
+    path('static/img/imovexa-icon.svg', views_public.pwa_icon_view, name='pwa_icon'),
     path('search/', views_public.search_view, name='search'),
     path('listing/<slug:slug>/', views_public.listing_detail_view, name='listing_detail'),
     path('favorites/', views_public.favorites_view, name='favorites'),

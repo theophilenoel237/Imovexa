@@ -19,27 +19,72 @@
   </div>
 
   <div class="row g-3 mb-4">
-    <div class="col-md-4">
+    <div class="col-md-3">
       <div class="stat-card">
         <div class="stat-label">{% trans "Assigned Inquiries" %}</div>
         <div class="stat-value text-primary">{{ assigned_inquiries_count }}</div>
       </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-3">
       <div class="stat-card">
         <div class="stat-label">{% trans "Open Conversations" %}</div>
         <div class="stat-value text-warning">{{ open_inquiries_count }}</div>
       </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-3">
       <div class="stat-card">
         <div class="stat-label">{% trans "Visits Needing Attention" %}</div>
         <div class="stat-value text-danger">{{ appointments_needing_attention }}</div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <div class="stat-label">{% trans "Open Support Requests" %}</div>
+          <div class="stat-value text-info">{{ open_support_requests_count }}</div>
+        </div>
       </div>
     </div>
   </div>
 
   <div class="row g-4">
+    <div class="col-12">
+      <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">{% trans "General Support Requests" %}</h5>
+        </div>
+        {% if support_requests %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light small">
+                <tr>
+                  <th>{% trans "Reference" %}</th>
+                  <th>{% trans "Customer" %}</th>
+                  <th>{% trans "Subject" %}</th>
+                  <th>{% trans "Status" %}</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for request in support_requests %}
+                  <tr>
+                    <td><code>{{ request.reference }}</code></td>
+                    <td>{{ request.name }}</td>
+                    <td>{{ request.subject }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ request.get_status_display }}</span></td>
+                    <td class="text-end">
+                      <a class="btn btn-sm btn-outline-primary" href="{% url 'core:support_request_detail' request.id %}">
+                        {% trans "Open" %}
+                      </a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">{% trans "No general support requests are waiting for you." %}</p>
+        {% endif %}
+      </div>
+    </div>
     <div class="col-lg-7">
       <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100">
         <div class="d-flex justify-content-between align-items-center mb-3">

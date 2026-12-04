@@ -1,6 +1,7 @@
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, HttpResponseRedirect
 from django.utils import translation
 from django.utils.translation import gettext as _
@@ -11,7 +12,8 @@ from apps.core.notifications import deliver_notification_email
 from apps.core.network import get_client_ip
 from apps.core.rate_limit import is_rate_limited, rate_limit_key, record_rate_limit_attempt
 from .forms import ContactForm
-from .models import ActivityLog
+from .models import ActivityLog, SupportRequest
+from apps.accounts.permissions import support_staff_required
 
 
 @never_cache
@@ -83,11 +85,19 @@ def contact_view(request):
         form = ContactForm(request.POST)
         if form.is_valid():
             contact = form.cleaned_data
+            support_request = SupportRequest.objects.create(
+                name=contact['name'],
+                email=contact.get('email') or '',
+                phone=contact.get('phone') or '',
+                subject=contact['subject'],
+                message=contact['message'],
+            )
             body = _(
                 "A new message was submitted through the Imovexa contact form.\n\n"
-                "Name: %(name)s\nEmail: %(email)s\nPhone: %(phone)s\n\n"
+                "Reference: %(reference)s\nName: %(name)s\nEmail: %(email)s\nPhone: %(phone)s\n\n"
                 "Message:\n%(message)s"
             ) % {
+                'reference': support_request.reference,
                 'name': contact['name'],
                 'email': contact.get('email') or _("Not provided"),
                 'phone': contact.get('phone') or _("Not provided"),
@@ -99,6 +109,8 @@ def contact_view(request):
                 recipients=[settings.IMOVEXA_SUPPORT_EMAIL],
                 reply_to=contact.get('email') or None,
             )
+            support_request.support_delivery_failed = not delivered
+            support_request.save(update_fields=['support_delivery_failed', 'updated_at'])
             if delivered:
                 messages.success(request, _("Thank you for contacting Imovexa. Your message has been sent to our support team."))
                 if contact.get('email'):
@@ -116,10 +128,15 @@ def contact_view(request):
                         recipients=[contact['email']],
                         reply_to=settings.IMOVEXA_SUPPORT_EMAIL,
                     ):
+                        support_request.support_delivery_failed = False
+                        support_request.save(update_fields=['support_delivery_failed', 'updated_at'])
                         messages.warning(
                             request,
                             _("Your message was delivered to support, but we could not send an email confirmation."),
                         )
+                    else:
+                        support_request.customer_acknowledgement_sent = True
+                        support_request.save(update_fields=['customer_acknowledgement_sent', 'updated_at'])
                 return redirect('core:contact')
 
             form.add_error(
@@ -130,6 +147,37 @@ def contact_view(request):
     else:
         form = ContactForm()
     return render(request, 'core/contact.html', {'form': form})
+
+
+@support_staff_required
+def support_request_detail_view(request, request_id):
+    support_request = get_object_or_404(SupportRequest, id=request_id)
+    if (
+        support_request.assigned_to
+        and support_request.assigned_to != request.user
+    ):
+        raise PermissionDenied("This support request is assigned to another staff member.")
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action == 'assign':
+            support_request.assigned_to = request.user
+            support_request.status = SupportRequest.Status.IN_PROGRESS
+            support_request.save(update_fields=['assigned_to', 'status', 'updated_at'])
+            messages.success(request, _("Support request assigned to you."))
+        elif action == 'resolve':
+            support_request.status = SupportRequest.Status.RESOLVED
+            support_request.save(update_fields=['status', 'updated_at'])
+            messages.success(request, _("Support request marked as resolved."))
+        elif action == 'close':
+            support_request.status = SupportRequest.Status.CLOSED
+            support_request.save(update_fields=['status', 'updated_at'])
+            messages.success(request, _("Support request closed."))
+        return redirect('core:support_request_detail', request_id=support_request.id)
+
+    return render(request, 'staff/support_request_detail.html', {
+        'support_request': support_request,
+    })
 
 
 def terms_view(request):

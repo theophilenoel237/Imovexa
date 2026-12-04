@@ -1,6 +1,9 @@
+import uuid
+
 from django.db import models
 from django.utils import timezone
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 from .network import get_client_ip
 
 
@@ -44,3 +47,43 @@ class ActivityLog(models.Model):
             details=details,
             ip_address=ip
         )
+
+
+class SupportRequest(models.Model):
+    class Status(models.TextChoices):
+        NEW = 'NEW', _('New')
+        IN_PROGRESS = 'IN_PROGRESS', _('In Progress')
+        RESOLVED = 'RESOLVED', _('Resolved')
+        CLOSED = 'CLOSED', _('Closed')
+
+    reference = models.CharField(max_length=30, unique=True, db_index=True)
+    name = models.CharField(max_length=150)
+    email = models.EmailField(blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    subject = models.CharField(max_length=150)
+    message = models.TextField()
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.NEW,
+        db_index=True,
+    )
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='support_requests',
+    )
+    support_delivery_failed = models.BooleanField(default=False)
+    customer_acknowledgement_sent = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def save(self, *args, **kwargs):
+        if not self.reference:
+            self.reference = f"SUP-{timezone.now().year}-{uuid.uuid4().hex[:8].upper()}"
+        super().save(*args, **kwargs)

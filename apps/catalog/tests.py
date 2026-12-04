@@ -352,6 +352,20 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
         self.listing_chirak.refresh_from_db()
         self.assertTrue(self.listing_chirak.is_featured)
 
+    def test_subcategory_filter_and_invalid_price_ranges_are_safe(self):
+        response = self.client.get(reverse('catalog:search'), {
+            'subcategory': self.sub_house.slug,
+        })
+        self.assertContains(response, 'House for Rent in Chirak')
+        self.assertNotContains(response, 'Apartment in Bonapriso')
+
+        response = self.client.get(reverse('catalog:search'), {
+            'min_price': '100000',
+            'max_price': '50000',
+        })
+        self.assertNotContains(response, 'House for Rent in Chirak')
+        self.assertNotContains(response, 'Apartment in Bonapriso')
+
     def test_property_filters_return_matching_furnished_parking_listings(self):
         self.listing_chirak.is_furnished = True
         self.listing_chirak.has_parking = True
@@ -398,6 +412,7 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
             mileage_km=35000,
             transmission=Listing.Transmission.AUTOMATIC,
             fuel_type=Listing.FuelType.PETROL,
+            vehicle_color='Silver',
             description='Toyota RAV4 for sale.',
         )
 
@@ -409,6 +424,7 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
             'mileage_max': '40000',
             'transmission': 'AUTO',
             'fuel_type': 'PETROL',
+            'vehicle_color': 'Silver',
         })
         self.assertContains(response, 'Toyota RAV4')
 
@@ -458,6 +474,10 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
         self.assertContains(response, 'Rental Cost Breakdown')
         self.assertContains(response, 'Security / Advance Deposit')
         self.assertContains(response, 'Agency Fee')
+        self.assertContains(response, 'Estimated Initial Total')
+        self.assertContains(response, '340,000')
+        self.assertContains(response, 'Estimated Monthly Total')
+        self.assertContains(response, '140,000')
 
     def test_radius_discovery_finds_nearby_listing(self):
         location = self.listing_chirak.location
@@ -503,10 +523,16 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
             'location': 'Chirak',
             'type': 'RENT',
             'bedrooms': '2',
+            'vehicle_color': 'Silver',
+            'lat': '4.052000',
+            'lng': '9.768000',
+            'radius': '5',
         })
         self.assertEqual(response.status_code, 302)
         saved = SavedSearch.objects.get(user=self.coord_a)
         self.assertEqual(saved.filters['location'], 'Chirak')
+        self.assertEqual(saved.filters['vehicle_color'], 'Silver')
+        self.assertEqual(saved.filters['radius'], '5')
 
         response = self.client.post(reverse('catalog:saved_searches'), {
             'search_id': saved.id,
@@ -536,7 +562,11 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
         self.assertNotContains(comparison, 'Rented House in Chirak')
 
     def test_marketplace_analytics_events_record_search_and_detail_view(self):
-        self.client.get(reverse('catalog:search'), {'location': 'Chirak'})
+        self.client.get(reverse('catalog:search'), {
+            'location': 'Chirak',
+            'lat': '4.052000',
+            'lng': '9.768000',
+        })
         self.client.get(reverse(
             'catalog:listing_detail',
             kwargs={'slug': self.listing_chirak.slug},
@@ -548,6 +578,11 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
             event_type=MarketplaceAnalyticsEvent.EventType.LISTING_VIEW,
             listing=self.listing_chirak,
         ).exists())
+        search_event = MarketplaceAnalyticsEvent.objects.filter(
+            event_type=MarketplaceAnalyticsEvent.EventType.SEARCH,
+        ).first()
+        self.assertNotIn('lat', search_event.metadata)
+        self.assertNotIn('lng', search_event.metadata)
 
     def test_sitemap_and_robots_are_available(self):
         sitemap = self.client.get(reverse('catalog:sitemap'))
@@ -563,8 +598,14 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
     def test_pwa_manifest_and_service_worker_are_available(self):
         manifest = self.client.get('/static/manifest.json')
         self.assertEqual(manifest.status_code, 200)
+        self.assertContains(manifest, '/static/img/imovexa-icon.svg')
         worker = self.client.get('/static/service-worker.js')
         self.assertEqual(worker.status_code, 200)
+        icon = self.client.get('/static/img/imovexa-icon.svg')
+        self.assertEqual(icon.status_code, 200)
+        response = self.client.get(reverse('catalog:home'))
+        self.assertContains(response, 'Skip to main content')
+        self.assertContains(response, 'id="main-content"')
 
     def test_upload_forms_verify_and_sanitize_file_contents(self):
         image_buffer = io.BytesIO()

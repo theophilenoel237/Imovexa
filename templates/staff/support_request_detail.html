@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{{ support_request.reference }} - {% trans "Support Request" %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <a href="{% url 'dashboard:staff_dashboard' %}" class="btn btn-outline-secondary btn-sm mb-3">
+        <i class="bi bi-arrow-left me-1"></i>{% trans "Back to Support Dashboard" %}
+      </a>
+      <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+          <div>
+            <small class="text-muted">{{ support_request.reference }}</small>
+            <h3 class="fw-bold mb-1">{{ support_request.subject }}</h3>
+          </div>
+          <span class="badge bg-light text-dark border">{{ support_request.get_status_display }}</span>
+        </div>
+        <dl class="row small">
+          <dt class="col-sm-3">{% trans "Name" %}</dt>
+          <dd class="col-sm-9">{{ support_request.name }}</dd>
+          <dt class="col-sm-3">{% trans "Email" %}</dt>
+          <dd class="col-sm-9">{{ support_request.email|default:"-" }}</dd>
+          <dt class="col-sm-3">{% trans "Phone" %}</dt>
+          <dd class="col-sm-9">{{ support_request.phone|default:"-" }}</dd>
+        </dl>
+        <div class="p-3 bg-light rounded-3 mb-4" style="white-space: pre-line;">{{ support_request.message }}</div>
+        <form method="post" class="d-flex flex-wrap gap-2">
+          {% csrf_token %}
+          {% if not support_request.assigned_to %}
+            <button type="submit" name="action" value="assign" class="btn btn-primary">
+              {% trans "Assign to Me" %}
+            </button>
+          {% endif %}
+          {% if support_request.status != 'RESOLVED' and support_request.status != 'CLOSED' %}
+            <button type="submit" name="action" value="resolve" class="btn btn-success">
+              {% trans "Mark Resolved" %}
+            </button>
+          {% endif %}
+          {% if support_request.status != 'CLOSED' %}
+            <button type="submit" name="action" value="close" class="btn btn-outline-secondary">
+              {% trans "Close" %}
+            </button>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

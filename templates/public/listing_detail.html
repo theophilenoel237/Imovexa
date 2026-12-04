@@ -315,6 +315,14 @@
                   {% if listing.rental_utility_charge %}
                     <tr><td class="text-muted">{% trans "Estimated Monthly Utilities" %}</td><td class="text-end fw-bold">{{ listing.rental_utility_charge|intcomma }} {{ listing.currency }}</td></tr>
                   {% endif %}
+                  <tr class="border-top">
+                    <td class="text-muted">{% trans "Estimated Initial Total" %}</td>
+                    <td class="text-end fw-bold text-primary">{{ listing.rental_initial_cost|intcomma }} {{ listing.currency }}</td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">{% trans "Estimated Monthly Total" %}</td>
+                    <td class="text-end fw-bold text-primary">{{ listing.rental_estimated_monthly_cost|intcomma }} {{ listing.currency }}/{% trans "month" %}</td>
+                  </tr>
                 </tbody>
               </table>
             </div>

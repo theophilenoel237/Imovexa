@@ -5,7 +5,7 @@ from django.conf import settings
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.core import mail
-from apps.core.models import ActivityLog
+from apps.core.models import ActivityLog, SupportRequest
 from apps.core.network import get_client_ip
 from django.core.cache import cache
 from unittest.mock import patch
@@ -192,6 +192,10 @@ class ContactFormTests(TestCase):
         self.assertEqual(mail.outbox[1].to, ['marie@example.com'])
         self.assertEqual(mail.outbox[1].reply_to, ['support@example.com'])
         self.assertIn('We received your message', mail.outbox[1].body)
+        support_request = SupportRequest.objects.get(email='marie@example.com')
+        self.assertEqual(support_request.status, SupportRequest.Status.NEW)
+        self.assertTrue(support_request.customer_acknowledgement_sent)
+        self.assertFalse(support_request.support_delivery_failed)
 
     def test_contact_form_requires_a_reply_channel_and_rejects_spam_honeypot(self):
         base_data = {
@@ -229,3 +233,5 @@ class ContactFormTests(TestCase):
         self.assertContains(response, 'We could not deliver your message right now', status_code=503)
         self.assertEqual(response.context['form']['name'].value(), 'Jean Paul')
         deliver_email.assert_called_once()
+        support_request = SupportRequest.objects.get(email='')
+        self.assertTrue(support_request.support_delivery_failed)

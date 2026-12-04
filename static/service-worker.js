@@ -1,4 +1,4 @@
-const CACHE_NAME = 'imovexa-shell-v1';
+const CACHE_NAME = 'imovexa-shell-v2';
 const SHELL_URLS = ['/', '/search/', '/static/css/style.css', '/static/js/main.js'];
 
 self.addEventListener('install', event => {
@@ -17,6 +17,11 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  const requestUrl = new URL(event.request.url);
+  const privatePrefixes = ['/admin/', '/accounts/', '/dashboard/', '/inquiries/', '/coordinator/', '/hod/'];
+  if (requestUrl.origin !== self.location.origin || privatePrefixes.some(prefix => requestUrl.pathname.startsWith(prefix))) {
+    return;
+  }
   event.respondWith(
     fetch(event.request)
       .then(response => {

@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.conf import settings
 import math
+import hmac
 
 from apps.accounts.models import CustomUser
 from .models import (
@@ -31,6 +32,15 @@ PUBLIC_LISTING_FILTER = (
     (~Q(listing_type=Listing.TransactionType.SALE) |
      Q(sale_review_status=Listing.SaleReviewStatus.APPROVED))
 )
+
+
+def _analytics_ip_hash(request):
+    client_ip = get_client_ip(request) or 'unknown'
+    return hmac.new(
+        settings.SECRET_KEY.encode('utf-8'),
+        client_ip.encode('utf-8'),
+        hashlib.sha256,
+    ).hexdigest()
 
 
 def home_view(request):
@@ -54,6 +64,10 @@ def home_view(request):
     ).select_related('category', 'subcategory', 'location', 'coordinator').prefetch_related('images')[:9]
 
     categories = Category.objects.filter(is_active=True).prefetch_related('subcategories')
+    subcategories = SubCategory.objects.filter(
+        is_active=True,
+        category__is_active=True,
+    ).select_related('category').order_by('category__name', 'name')
 
     # Popular quarters / neighborhoods with available listings count
     popular_quarters = [
@@ -69,6 +83,7 @@ def home_view(request):
         'featured_listings': featured_listings,
         'recent_listings': recent_listings,
         'categories': categories,
+        'subcategories': subcategories,
         'popular_quarters': popular_quarters,
         'total_available_properties': total_available_properties,
     })
@@ -176,6 +191,7 @@ def search_view(request):
     mileage_max = request.GET.get('mileage_max', '').strip()
     transmission = request.GET.get('transmission', '').strip()
     fuel_type = request.GET.get('fuel_type', '').strip()
+    vehicle_color = request.GET.get('vehicle_color', '').strip()
     verified = request.GET.get('verified', '').strip()
     latitude = request.GET.get('lat', '').strip()
     longitude = request.GET.get('lng', '').strip()
@@ -248,15 +264,27 @@ def search_view(request):
 
     if min_price:
         try:
-            queryset = queryset.filter(price__gte=float(min_price))
+            min_price_value = float(min_price)
+            if min_price_value < 0:
+                raise ValueError
+            queryset = queryset.filter(price__gte=min_price_value)
         except ValueError:
             pass
 
     if max_price:
         try:
-            queryset = queryset.filter(price__lte=float(max_price))
+            max_price_value = float(max_price)
+            if max_price_value < 0:
+                raise ValueError
+            queryset = queryset.filter(price__lte=max_price_value)
         except ValueError:
             pass
+
+    try:
+        if min_price and max_price and float(min_price) > float(max_price):
+            queryset = queryset.none()
+    except ValueError:
+        pass
 
     if bedrooms:
         try:
@@ -302,6 +330,8 @@ def search_view(request):
         queryset = queryset.filter(transmission=transmission)
     if fuel_type in dict(Listing.FuelType.choices):
         queryset = queryset.filter(fuel_type=fuel_type)
+    if vehicle_color:
+        queryset = queryset.filter(vehicle_color__icontains=vehicle_color)
     if verified == '1':
         queryset = queryset.filter(verification_status=Listing.VerificationStatus.VERIFIED)
 
@@ -370,12 +400,14 @@ def search_view(request):
 
     # Context filters for UI
     categories = Category.objects.filter(is_active=True).prefetch_related('subcategories')
+    subcategories = SubCategory.objects.filter(
+        is_active=True,
+        category__is_active=True,
+    ).select_related('category').order_by('category__name', 'name')
     available_cities = Location.objects.values_list('city', flat=True).distinct().order_by('city')
 
     if request.GET:
-        ip_hash = hashlib.sha256(
-            (get_client_ip(request) or 'unknown').encode('utf-8')
-        ).hexdigest()
+        ip_hash = _analytics_ip_hash(request)
         MarketplaceAnalyticsEvent.objects.create(
             event_type=MarketplaceAnalyticsEvent.EventType.SEARCH,
             user=request.user if request.user.is_authenticated else None,
@@ -383,7 +415,7 @@ def search_view(request):
             path=request.get_full_path(),
             metadata={
                 key: value for key, value in request.GET.items()
-                if key not in ('page',)
+                if key not in ('page', 'lat', 'lng')
             },
         )
 
@@ -391,6 +423,7 @@ def search_view(request):
         'page_obj': page_obj,
         'total_results': paginator.count,
         'categories': categories,
+        'subcategories': subcategories,
         'available_cities': available_cities,
         # Pass back query params to keep state in inputs
         'selected_q': q,
@@ -413,6 +446,7 @@ def search_view(request):
         'selected_mileage_max': mileage_max,
         'selected_transmission': transmission,
         'selected_fuel_type': fuel_type,
+        'selected_vehicle_color': vehicle_color,
         'selected_verified': verified,
         'selected_lat': latitude,
         'selected_lng': longitude,
@@ -467,9 +501,7 @@ def listing_detail_view(request, slug):
             event_type=MarketplaceAnalyticsEvent.EventType.LISTING_VIEW,
             listing=listing,
             user=request.user if request.user.is_authenticated else None,
-            ip_hash=hashlib.sha256(
-                (get_client_ip(request) or 'unknown').encode('utf-8')
-            ).hexdigest(),
+            ip_hash=_analytics_ip_hash(request),
             path=request.get_full_path(),
         )
 
@@ -652,9 +684,7 @@ def favorite_toggle_view(request, listing_id):
             event_type=MarketplaceAnalyticsEvent.EventType.FAVORITE,
             listing=listing,
             user=request.user,
-            ip_hash=hashlib.sha256(
-                (get_client_ip(request) or 'unknown').encode('utf-8')
-            ).hexdigest(),
+            ip_hash=_analytics_ip_hash(request),
             path=request.get_full_path(),
         )
         messages.success(request, _("Listing added to favourites."))
@@ -730,9 +760,7 @@ def comparison_toggle_view(request, listing_id):
             event_type=MarketplaceAnalyticsEvent.EventType.COMPARISON,
             listing=listing,
             user=request.user if request.user.is_authenticated else None,
-            ip_hash=hashlib.sha256(
-                (get_client_ip(request) or 'unknown').encode('utf-8')
-            ).hexdigest(),
+            ip_hash=_analytics_ip_hash(request),
             path=request.get_full_path(),
         )
         messages.success(request, _("Listing added to comparison."))
@@ -800,10 +828,19 @@ def manifest_view(request):
         '"description":"Find properties and vehicles across Cameroon.",'
         '"start_url":"/","scope":"/","display":"standalone",'
         '"background_color":"#f8fafc","theme_color":"#1e3a8a",'
-        '"icons":[]'
+        '"icons":[{"src":"/static/img/imovexa-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]'
         '}'
     )
     return HttpResponse(content, content_type='application/manifest+json')
+
+
+def pwa_icon_view(request):
+    try:
+        icon_path = settings.BASE_DIR / 'static' / 'img' / 'imovexa-icon.svg'
+        content = icon_path.read_text(encoding='utf-8')
+    except OSError:
+        content = '<svg xmlns="http://www.w3.org/2000/svg"></svg>'
+    return HttpResponse(content, content_type='image/svg+xml')
 
 
 def service_worker_view(request):

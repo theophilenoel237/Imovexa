@@ -1,12 +1,12 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
-from django.db.models import Avg, Count, Sum
+from django.db.models import Avg, Count, Q, Sum
 from apps.accounts.models import CustomUser
 from apps.accounts.permissions import hod_required, coordinator_required, support_staff_required
 from apps.catalog.models import Listing, Category
 from apps.inquiries.models import Inquiry, Appointment, CustomerRating
 from apps.catalog.models import MarketplaceAnalyticsEvent
-from apps.core.models import ActivityLog
+from apps.core.models import ActivityLog, SupportRequest
 
 
 @login_required
@@ -189,6 +189,10 @@ def staff_dashboard_view(request):
         .select_related('inquiry', 'listing')
         .order_by('requested_date', 'created_at')[:6]
     )
+    open_support_request_queryset = SupportRequest.objects.filter(
+        Q(assigned_to=request.user) | Q(status=SupportRequest.Status.NEW)
+    ).distinct()
+    support_requests = open_support_request_queryset.order_by('-created_at')[:8]
 
     return render(request, 'staff/dashboard.html', {
         'assigned_inquiries_count': my_inquiries.count(),
@@ -198,4 +202,11 @@ def staff_dashboard_view(request):
         ).count(),
         'recent_inquiries': my_inquiries.order_by('-updated_at')[:8],
         'appointments': appointments,
+        'support_requests': support_requests,
+        'open_support_requests_count': open_support_request_queryset.filter(
+            status__in=[
+                SupportRequest.Status.NEW,
+                SupportRequest.Status.IN_PROGRESS,
+            ]
+        ).count(),
     })

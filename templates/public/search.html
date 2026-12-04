@@ -83,6 +83,18 @@
             </select>
           </div>
 
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">{% trans "Subcategory" %}</label>
+            <select name="subcategory" class="form-select form-select-sm">
+              <option value="">{% trans "All Subcategories" %}</option>
+              {% for subcategory in subcategories %}
+                <option value="{{ subcategory.slug }}" {% if selected_subcategory == subcategory.slug %}selected{% endif %}>
+                  {{ subcategory.category.display_name }} — {{ subcategory.display_name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
           <!-- Transaction Type -->
           <div class="mb-3">
             <label class="form-label small fw-bold text-muted">{% trans "Type" %}</label>
@@ -167,15 +179,23 @@
                   <option value="ELECTRIC" {% if selected_fuel_type == 'ELECTRIC' %}selected{% endif %}>{% trans "Electric" %}</option>
                 </select>
               </div>
+              <div class="col-12">
+                <input type="text" name="vehicle_color" value="{{ selected_vehicle_color }}" class="form-control form-control-sm" placeholder="{% trans 'Vehicle color' %}">
+              </div>
             </div>
           </details>
 
           <details class="mb-3 border-top pt-3">
             <summary class="small fw-bold text-muted mb-2">{% trans "Nearby Discovery" %}</summary>
             <div class="row g-2">
-              <div class="col-6"><input type="text" name="lat" value="{{ selected_lat }}" class="form-control form-control-sm" placeholder="{% trans 'Latitude' %}"></div>
-              <div class="col-6"><input type="text" name="lng" value="{{ selected_lng }}" class="form-control form-control-sm" placeholder="{% trans 'Longitude' %}"></div>
+              <div class="col-6"><input type="text" id="search-lat" name="lat" value="{{ selected_lat }}" class="form-control form-control-sm" placeholder="{% trans 'Latitude' %}"></div>
+              <div class="col-6"><input type="text" id="search-lng" name="lng" value="{{ selected_lng }}" class="form-control form-control-sm" placeholder="{% trans 'Longitude' %}"></div>
               <div class="col-12"><input type="number" name="radius" value="{{ selected_radius|default:'25' }}" class="form-control form-control-sm" min="1" max="500" placeholder="{% trans 'Radius (km)' %}"></div>
+              <div class="col-12">
+                <button type="button" id="use-my-location" class="btn btn-outline-primary btn-sm w-100">
+                  <i class="bi bi-crosshair me-1"></i>{% trans "Use my location" %}
+                </button>
+              </div>
             </div>
           </details>
 
@@ -222,6 +242,7 @@
             <input type="hidden" name="mileage_max" value="{{ selected_mileage_max }}">
             <input type="hidden" name="transmission" value="{{ selected_transmission }}">
             <input type="hidden" name="fuel_type" value="{{ selected_fuel_type }}">
+            <input type="hidden" name="vehicle_color" value="{{ selected_vehicle_color }}">
             <input type="hidden" name="verified" value="{{ selected_verified }}">
             <input type="hidden" name="lat" value="{{ selected_lat }}">
             <input type="hidden" name="lng" value="{{ selected_lng }}">
@@ -250,7 +271,7 @@
             <ul class="pagination justify-content-center">
               {% if page_obj.has_previous %}
                 <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ selected_q }}&location={{ selected_location }}&city={{ selected_city }}&category={{ selected_category }}&subcategory={{ selected_subcategory }}&type={{ selected_type }}&min_price={{ selected_min_price }}&max_price={{ selected_max_price }}&bedrooms={{ selected_bedrooms }}&bathrooms={{ selected_bathrooms }}&furnished={{ selected_furnished }}&parking={{ selected_parking }}&surface_min={{ selected_surface_min }}&make={{ selected_make }}&model={{ selected_model }}&year_min={{ selected_year_min }}&year_max={{ selected_year_max }}&mileage_max={{ selected_mileage_max }}&transmission={{ selected_transmission }}&fuel_type={{ selected_fuel_type }}&verified={{ selected_verified }}&lat={{ selected_lat }}&lng={{ selected_lng }}&radius={{ selected_radius }}&sort={{ selected_sort }}">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ selected_q }}&location={{ selected_location }}&city={{ selected_city }}&category={{ selected_category }}&subcategory={{ selected_subcategory }}&type={{ selected_type }}&min_price={{ selected_min_price }}&max_price={{ selected_max_price }}&bedrooms={{ selected_bedrooms }}&bathrooms={{ selected_bathrooms }}&furnished={{ selected_furnished }}&parking={{ selected_parking }}&surface_min={{ selected_surface_min }}&make={{ selected_make }}&model={{ selected_model }}&year_min={{ selected_year_min }}&year_max={{ selected_year_max }}&mileage_max={{ selected_mileage_max }}&transmission={{ selected_transmission }}&fuel_type={{ selected_fuel_type }}&vehicle_color={{ selected_vehicle_color }}&verified={{ selected_verified }}&lat={{ selected_lat }}&lng={{ selected_lng }}&radius={{ selected_radius }}&sort={{ selected_sort }}">
                     <i class="bi bi-chevron-left"></i> {% trans "Previous" %}
                   </a>
                 </li>
@@ -261,14 +282,14 @@
                   <li class="page-item active"><span class="page-link">{{ num }}</span></li>
                 {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
                   <li class="page-item">
-                    <a class="page-link" href="?page={{ num }}&q={{ selected_q }}&location={{ selected_location }}&city={{ selected_city }}&category={{ selected_category }}&subcategory={{ selected_subcategory }}&type={{ selected_type }}&min_price={{ selected_min_price }}&max_price={{ selected_max_price }}&bedrooms={{ selected_bedrooms }}&bathrooms={{ selected_bathrooms }}&furnished={{ selected_furnished }}&parking={{ selected_parking }}&surface_min={{ selected_surface_min }}&make={{ selected_make }}&model={{ selected_model }}&year_min={{ selected_year_min }}&year_max={{ selected_year_max }}&mileage_max={{ selected_mileage_max }}&transmission={{ selected_transmission }}&fuel_type={{ selected_fuel_type }}&verified={{ selected_verified }}&lat={{ selected_lat }}&lng={{ selected_lng }}&radius={{ selected_radius }}&sort={{ selected_sort }}">{{ num }}</a>
+                    <a class="page-link" href="?page={{ num }}&q={{ selected_q }}&location={{ selected_location }}&city={{ selected_city }}&category={{ selected_category }}&subcategory={{ selected_subcategory }}&type={{ selected_type }}&min_price={{ selected_min_price }}&max_price={{ selected_max_price }}&bedrooms={{ selected_bedrooms }}&bathrooms={{ selected_bathrooms }}&furnished={{ selected_furnished }}&parking={{ selected_parking }}&surface_min={{ selected_surface_min }}&make={{ selected_make }}&model={{ selected_model }}&year_min={{ selected_year_min }}&year_max={{ selected_year_max }}&mileage_max={{ selected_mileage_max }}&transmission={{ selected_transmission }}&fuel_type={{ selected_fuel_type }}&vehicle_color={{ selected_vehicle_color }}&verified={{ selected_verified }}&lat={{ selected_lat }}&lng={{ selected_lng }}&radius={{ selected_radius }}&sort={{ selected_sort }}">{{ num }}</a>
                   </li>
                 {% endif %}
               {% endfor %}
 
               {% if page_obj.has_next %}
                 <li class="page-item">
-                  <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ selected_q }}&location={{ selected_location }}&city={{ selected_city }}&category={{ selected_category }}&subcategory={{ selected_subcategory }}&type={{ selected_type }}&min_price={{ selected_min_price }}&max_price={{ selected_max_price }}&bedrooms={{ selected_bedrooms }}&bathrooms={{ selected_bathrooms }}&furnished={{ selected_furnished }}&parking={{ selected_parking }}&surface_min={{ selected_surface_min }}&make={{ selected_make }}&model={{ selected_model }}&year_min={{ selected_year_min }}&year_max={{ selected_year_max }}&mileage_max={{ selected_mileage_max }}&transmission={{ selected_transmission }}&fuel_type={{ selected_fuel_type }}&verified={{ selected_verified }}&lat={{ selected_lat }}&lng={{ selected_lng }}&radius={{ selected_radius }}&sort={{ selected_sort }}">
+                  <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ selected_q }}&location={{ selected_location }}&city={{ selected_city }}&category={{ selected_category }}&subcategory={{ selected_subcategory }}&type={{ selected_type }}&min_price={{ selected_min_price }}&max_price={{ selected_max_price }}&bedrooms={{ selected_bedrooms }}&bathrooms={{ selected_bathrooms }}&furnished={{ selected_furnished }}&parking={{ selected_parking }}&surface_min={{ selected_surface_min }}&make={{ selected_make }}&model={{ selected_model }}&year_min={{ selected_year_min }}&year_max={{ selected_year_max }}&mileage_max={{ selected_mileage_max }}&transmission={{ selected_transmission }}&fuel_type={{ selected_fuel_type }}&vehicle_color={{ selected_vehicle_color }}&verified={{ selected_verified }}&lat={{ selected_lat }}&lng={{ selected_lng }}&radius={{ selected_radius }}&sort={{ selected_sort }}">
                     {% trans "Next" %} <i class="bi bi-chevron-right"></i>
                   </a>
                 </li>
@@ -297,4 +318,30 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const locationButton = document.getElementById('use-my-location');
+    if (!locationButton || !navigator.geolocation) {
+      if (locationButton) locationButton.hidden = true;
+      return;
+    }
+    locationButton.addEventListener('click', function () {
+      locationButton.disabled = true;
+      navigator.geolocation.getCurrentPosition(
+        function (position) {
+          document.getElementById('search-lat').value = position.coords.latitude.toFixed(6);
+          document.getElementById('search-lng').value = position.coords.longitude.toFixed(6);
+          locationButton.disabled = false;
+        },
+        function () {
+          locationButton.disabled = false;
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+      );
+    });
+  });
+</script>
 {% endblock %}

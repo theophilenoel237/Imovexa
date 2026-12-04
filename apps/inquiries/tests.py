@@ -420,12 +420,17 @@ class InquiriesAndAppointmentsWorkflowTests(TestCase):
         self.assertContains(response, listing_title)
         self.assertContains(response, 'The listing is no longer available')
 
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+        IMOVEXA_SUPPORT_EMAIL='support@example.com',
+    )
     def test_hod_can_assign_inquiry_to_staff(self):
         """HOD assigns an unassigned inquiry to a coordinator/staff member."""
         inquiry = Inquiry.objects.create(
             listing=self.listing,
             customer_name='Client Test',
             customer_phone='+237 600 00 00 00',
+            customer_email='assignment.client@example.com',
             message='Test message',
             status=Inquiry.Status.NEW
         )
@@ -444,6 +449,9 @@ class InquiriesAndAppointmentsWorkflowTests(TestCase):
         self.assertEqual(inquiry.assigned_to, self.coord)
         self.assertEqual(inquiry.assigned_by, self.hod)
         self.assertEqual(inquiry.status, Inquiry.Status.ASSIGNED)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['assignment.client@example.com'])
+        self.assertIn(inquiry.reference_number, mail.outbox[0].subject)
 
     @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
     def test_public_staff_reply_is_persisted_and_emailed_to_customer(self):
