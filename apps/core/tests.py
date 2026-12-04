@@ -50,23 +50,32 @@ class LanguageSwitcherTests(TestCase):
 
 
 class ProductionSettingsTests(SimpleTestCase):
-    def _settings_process(self, **environment):
+    def _settings_process(self, probe=None, **environment):
         child_environment = os.environ.copy()
         for key in (
             'DJANGO_DEBUG',
             'DJANGO_SECRET_KEY',
             'DJANGO_ALLOWED_HOSTS',
             'DJANGO_TRUSTED_PROXY_IPS',
+            'DB_ENGINE',
+            'DB_NAME',
+            'DB_USER',
+            'DB_PASSWORD',
+            'DB_HOST',
+            'DB_PORT',
         ):
             child_environment.pop(key, None)
+        child_environment['DJANGO_DEBUG'] = 'False'
         child_environment.update(environment)
         return subprocess.run(
             [
                 sys.executable,
                 '-c',
-                'from imovexa_project import settings; '
-                'print(settings.DEBUG, settings.SECURE_SSL_REDIRECT, '
-                'settings.SESSION_COOKIE_SECURE, settings.CSRF_COOKIE_SECURE)',
+                probe or (
+                    'from imovexa_project import settings; '
+                    'print(settings.DEBUG, settings.SECURE_SSL_REDIRECT, '
+                    'settings.SESSION_COOKIE_SECURE, settings.CSRF_COOKIE_SECURE)'
+                ),
             ],
             cwd=settings.BASE_DIR,
             env=child_environment,
@@ -116,6 +125,36 @@ class ProductionSettingsTests(SimpleTestCase):
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('DJANGO_TRUSTED_PROXY_IPS', result.stderr)
+
+    def test_sqlite_remains_the_default_database(self):
+        result = self._settings_process(
+            "from imovexa_project import settings; "
+            "print(settings.DATABASES['default']['ENGINE'])",
+            DJANGO_DEBUG='True',
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), 'django.db.backends.sqlite3')
+
+    def test_mysql_and_mariadb_use_the_installed_mysqlclient_driver(self):
+        for engine in ('mysql', 'mariadb'):
+            with self.subTest(engine=engine):
+                result = self._settings_process(
+                    "from imovexa_project import settings; import MySQLdb; "
+                    "print(settings.DATABASES['default']['ENGINE'])",
+                    DJANGO_DEBUG='True',
+                    DB_ENGINE=engine,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), 'django.db.backends.mysql')
+
+    def test_unknown_database_engine_is_rejected(self):
+        result = self._settings_process(
+            "from imovexa_project import settings",
+            DJANGO_DEBUG='True',
+            DB_ENGINE='postgres',
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('DB_ENGINE must be', result.stderr)
 
 
 class TrustedClientIpTests(SimpleTestCase):

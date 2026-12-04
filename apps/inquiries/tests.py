@@ -211,6 +211,41 @@ class InquiriesAndAppointmentsWorkflowTests(TestCase):
         with self.assertRaises(ValidationError):
             appointment.save()
 
+    def test_appointment_cannot_omit_inquiry_listing(self):
+        inquiry = Inquiry.objects.create(
+            listing=self.listing,
+            customer_name='Missing Listing Client',
+            customer_phone='+237 600 00 00 05',
+            message='Please arrange a visit.',
+        )
+        appointment = Appointment(
+            inquiry=inquiry,
+            requested_date=timezone.localdate() + datetime.timedelta(days=2),
+            requested_time='Morning (08:30 - 11:30)',
+        )
+
+        with self.assertRaises(ValidationError) as error:
+            appointment.save()
+
+        self.assertIn('__all__', error.exception.message_dict)
+        self.assertFalse(Appointment.objects.filter(inquiry=inquiry).exists())
+
+    def test_appointment_without_listing_is_allowed_for_unlinked_inquiry(self):
+        inquiry = Inquiry.objects.create(
+            customer_name='General Inquiry Client',
+            customer_phone='+237 600 00 00 06',
+            message='I would like general assistance.',
+        )
+        appointment = Appointment.objects.create(
+            inquiry=inquiry,
+            requested_date=timezone.localdate() + datetime.timedelta(days=2),
+            requested_time='Afternoon (14:00 - 17:00)',
+        )
+
+        self.assertIsNone(appointment.listing_id)
+        self.assertEqual(appointment.listing_reference, '')
+        self.assertEqual(appointment.listing_title, '')
+
     def test_honeypot_submission_is_rejected(self):
         response = self.client.post(
             reverse('catalog:listing_detail', kwargs={'slug': self.listing.slug}),

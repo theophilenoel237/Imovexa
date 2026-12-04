@@ -155,8 +155,12 @@ WSGI_APPLICATION = 'imovexa_project.wsgi.application'
 
 # Database configuration
 # Defaults to SQLite for immediate, zero-friction local development & testing.
-# Supports MariaDB / MySQL or PostgreSQL by specifying DB_ENGINE & credentials in .env.
-DB_ENGINE = os.getenv('DB_ENGINE', 'sqlite')
+# Supports MariaDB / MySQL by specifying DB_ENGINE & credentials in .env.
+DB_ENGINE = os.getenv('DB_ENGINE', 'sqlite').strip().lower()
+if DB_ENGINE not in ('sqlite', 'mariadb', 'mysql'):
+    raise ImproperlyConfigured(
+        'DB_ENGINE must be "sqlite", "mysql", or "mariadb".'
+    )
 
 if DB_ENGINE in ('mariadb', 'mysql'):
     DATABASES = {

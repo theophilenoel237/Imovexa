@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.conf import settings
@@ -167,6 +168,17 @@ class Location(models.Model):
             errors['longitude'] = _('Longitude must be between -180 and 180 degrees.')
         if errors:
             raise ValidationError(errors)
+
+    def clean_fields(self, exclude=None):
+        for field_name in ('latitude', 'longitude'):
+            value = getattr(self, field_name)
+            if isinstance(value, float):
+                setattr(self, field_name, Decimal(str(value)))
+        super().clean_fields(exclude=exclude)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.quarter_or_neighborhood}, {self.city} ({self.country})"

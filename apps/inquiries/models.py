@@ -207,7 +207,7 @@ class Appointment(models.Model):
     def clean(self):
         super().clean()
         errors = {}
-        if self.inquiry_id and self.listing_id:
+        if self.inquiry_id:
             inquiry_listing_id = Inquiry.objects.filter(pk=self.inquiry_id).values_list(
                 'listing_id',
                 flat=True,

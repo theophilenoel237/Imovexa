@@ -203,6 +203,45 @@ class CatalogMarketplaceAndPermissionsTests(TestCase):
             location.full_clean()
         self.assertIn('latitude', error.exception.message_dict)
 
+    def test_location_save_rejects_invalid_and_partial_coordinates(self):
+        location = self.listing_chirak.location
+        location.latitude = 91
+        location.longitude = 10
+        with self.assertRaises(ValidationError) as error:
+            location.save()
+        self.assertIn('latitude', error.exception.message_dict)
+
+        location.latitude = 10
+        location.longitude = -181
+        with self.assertRaises(ValidationError) as error:
+            location.save()
+        self.assertIn('longitude', error.exception.message_dict)
+
+        location.latitude = 10
+        location.longitude = None
+        with self.assertRaises(ValidationError) as error:
+            location.save()
+        self.assertIn('latitude', error.exception.message_dict)
+        self.assertIn('longitude', error.exception.message_dict)
+
+        location.refresh_from_db()
+        self.assertIsNone(location.latitude)
+        self.assertIsNone(location.longitude)
+
+        location.latitude = '4.050000'
+        location.longitude = '9.770000'
+        location.save(update_fields=['latitude', 'longitude'])
+        location.refresh_from_db()
+        self.assertEqual(float(location.latitude), 4.05)
+        self.assertEqual(float(location.longitude), 9.77)
+
+        location.latitude = '-90.000000'
+        location.longitude = '180.000000'
+        location.save(update_fields=['latitude', 'longitude'])
+        location.latitude = '90.000000'
+        location.longitude = '-180.000000'
+        location.save(update_fields=['latitude', 'longitude'])
+
     def test_delete_confirmation_archives_listing_and_keeps_history(self):
         inquiry = Inquiry.objects.create(
             listing=self.listing_chirak,

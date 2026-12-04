@@ -25,6 +25,7 @@ from apps.core.models import ActivityLog
 from apps.core.notifications import deliver_notification_email
 from apps.core.network import get_client_ip, safe_internal_redirect
 from apps.core.rate_limit import is_rate_limited, rate_limit_key, record_rate_limit_attempt
+from .search import BILINGUAL_KEYWORD_MAP
 
 
 PUBLIC_LISTING_FILTER = (
@@ -87,75 +88,6 @@ def home_view(request):
         'popular_quarters': popular_quarters,
         'total_available_properties': total_available_properties,
     })
-
-
-BILINGUAL_KEYWORD_MAP = {
-    # French -> English synonyms & related concepts
-    'maison': ['house', 'villa', 'residential'],
-    'maisons': ['house', 'villa', 'residential'],
-    'chambre': ['bedroom', 'room', 'chambres'],
-    'chambres': ['bedroom', 'bedrooms', 'room'],
-    'douche': ['bathroom', 'bathrooms'],
-    'douches': ['bathroom', 'bathrooms'],
-    'salon': ['living room', 'living'],
-    'salons': ['living room', 'living'],
-    'appartement': ['apartment', 'flat', 'studio'],
-    'appartements': ['apartment', 'flat', 'studio'],
-    'terrain': ['land', 'plot', 'titled'],
-    'terrains': ['land', 'plot', 'titled'],
-    'parcelle': ['plot', 'land'],
-    'parcelles': ['plot', 'land'],
-    'titre': ['title', 'titled', 'foncier'],
-    'titré': ['titled', 'title', 'foncier'],
-    'titree': ['titled', 'title'],
-    'titrée': ['titled', 'title'],
-    'voiture': ['car', 'vehicle', 'auto', 'toyota', 'rav4', 'suv'],
-    'voitures': ['car', 'vehicle', 'auto', 'toyota', 'rav4', 'suv'],
-    'vehicule': ['vehicle', 'car', 'auto'],
-    'véhicule': ['vehicle', 'car', 'auto'],
-    'véhicules': ['vehicle', 'car', 'auto'],
-    'vehicules': ['vehicle', 'car', 'auto'],
-    'auto': ['automobile', 'car', 'vehicle'],
-    'automatique': ['automatic'],
-    'manuelle': ['manual'],
-    'essence': ['petrol'],
-    'gasoil': ['diesel'],
-    'louer': ['rent', 'for rent'],
-    'location': ['rent', 'for rent'],
-    'vendre': ['sale', 'for sale'],
-    'vente': ['sale', 'for sale'],
-    'meuble': ['furnished'],
-    'meublé': ['furnished'],
-    'meublee': ['furnished'],
-    'meublée': ['furnished'],
-    'bureau': ['office'],
-    'bureaux': ['office'],
-    'boutique': ['shop'],
-    'magasin': ['shop', 'store'],
-    'entrepot': ['warehouse'],
-    'entrepôt': ['warehouse'],
-    'forage': ['borehole', 'water'],
-    'parking': ['garage', 'parking'],
-
-    # English -> French synonyms
-    'house': ['maison', 'villa'],
-    'houses': ['maisons', 'villas'],
-    'apartment': ['appartement', 'studio'],
-    'apartments': ['appartements', 'studios'],
-    'bedroom': ['chambre', 'chambres'],
-    'bedrooms': ['chambres', 'chambre'],
-    'car': ['voiture', 'véhicule', 'auto'],
-    'cars': ['voitures', 'véhicules', 'autos'],
-    'vehicle': ['véhicule', 'voiture'],
-    'vehicles': ['véhicules', 'voitures'],
-    'land': ['terrain', 'parcelle'],
-    'plot': ['parcelle', 'terrain'],
-    'plots': ['parcelles', 'terrains'],
-    'rent': ['louer', 'location'],
-    'sale': ['vente', 'vendre'],
-    'furnished': ['meublé', 'meuble'],
-    'commercial': ['commercial', 'boutique', 'bureau'],
-}
 
 
 def search_view(request):
