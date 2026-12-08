@@ -17,13 +17,15 @@ available when the Google OAuth environment variables are empty.
    http://localhost:8000/auth/google/login/callback/
    ```
 
-4. Add the production URI using the public HTTPS host, for example:
+4. Add the production URI using the public HTTPS host. For Render's generated
+   service domain, use:
 
    ```text
-   https://imovexa.example.com/auth/google/login/callback/
+   https://<your-service>.onrender.com/auth/google/login/callback/
    ```
 
-   Register a separate callback for every production hostname users may use.
+   If you configure a custom domain, register its callback URL as well. Register
+   a separate callback for every production hostname users may use.
    The protocol, hostname, path, and trailing slash must match exactly.
 
 ## Environment configuration

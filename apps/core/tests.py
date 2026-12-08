@@ -56,7 +56,10 @@ class ProductionSettingsTests(SimpleTestCase):
             'DJANGO_DEBUG',
             'DJANGO_SECRET_KEY',
             'DJANGO_ALLOWED_HOSTS',
+            'DJANGO_CSRF_TRUSTED_ORIGINS',
             'DJANGO_TRUSTED_PROXY_IPS',
+            'RENDER_EXTERNAL_HOSTNAME',
+            'DATABASE_URL',
             'DB_ENGINE',
             'DB_NAME',
             'DB_USER',
@@ -96,6 +99,44 @@ class ProductionSettingsTests(SimpleTestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), 'False True True True')
+
+    def test_render_hostname_is_added_to_allowed_hosts_and_csrf_origins(self):
+        result = self._settings_process(
+            "from imovexa_project import settings; "
+            "print(settings.ALLOWED_HOSTS, settings.CSRF_TRUSTED_ORIGINS, "
+            "settings.SECURE_PROXY_SSL_HEADER)",
+            DJANGO_SECRET_KEY='R7x!vK9mP2qL5nT8wY3cH6sD4fG1jB0eUaZ%&Q2nM8vP5kL9hX',
+            RENDER_EXTERNAL_HOSTNAME='imovexa.onrender.com',
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('imovexa.onrender.com', result.stdout)
+        self.assertIn('https://imovexa.onrender.com', result.stdout)
+        self.assertIn("('HTTP_X_FORWARDED_PROTO', 'https')", result.stdout)
+
+    def test_staticfiles_storage_keeps_local_development_independent_of_collectstatic(self):
+        result = self._settings_process(
+            "from imovexa_project import settings; "
+            "print(settings.STORAGES['staticfiles']['BACKEND'])",
+            DJANGO_DEBUG='True',
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.strip(),
+            'django.contrib.staticfiles.storage.StaticFilesStorage',
+        )
+
+    def test_production_staticfiles_use_whitenoise_manifest_storage(self):
+        result = self._settings_process(
+            "from imovexa_project import settings; "
+            "print(settings.STORAGES['staticfiles']['BACKEND'])",
+            DJANGO_SECRET_KEY='R7x!vK9mP2qL5nT8wY3cH6sD4fG1jB0eUaZ%&Q2nM8vP5kL9hX',
+            DJANGO_ALLOWED_HOSTS='market.example.com',
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.strip(),
+            'whitenoise.storage.CompressedManifestStaticFilesStorage',
+        )
 
     def test_weak_placeholder_production_secret_fails_closed(self):
         for secret in (
@@ -146,6 +187,21 @@ class ProductionSettingsTests(SimpleTestCase):
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout.strip(), 'django.db.backends.mysql')
+
+    def test_database_url_configures_postgresql_and_takes_precedence(self):
+        result = self._settings_process(
+            "from imovexa_project import settings; "
+            "db = settings.DATABASES['default']; "
+            "print(db['ENGINE'], db['NAME'], db['CONN_MAX_AGE'])",
+            DJANGO_DEBUG='True',
+            DATABASE_URL='postgresql://localhost:5432/imovexa',
+            DB_ENGINE='mysql',
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.strip(),
+            'django.db.backends.postgresql imovexa 600',
+        )
 
     def test_unknown_database_engine_is_rejected(self):
         result = self._settings_process(

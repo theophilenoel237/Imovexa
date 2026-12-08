@@ -1,7 +1,8 @@
 # Database Setup
 
-Imovexa supports SQLite for local development and tests, and MySQL or MariaDB
-for deployments. SQLite remains the default. Both MySQL options use Django's
+Imovexa supports SQLite for local development and tests, PostgreSQL through
+`DATABASE_URL`, and MySQL or MariaDB through individual environment variables.
+SQLite remains the default. MySQL and MariaDB use Django's
 `django.db.backends.mysql` backend and the `mysqlclient` driver supplied by the
 project's requirements file.
 
@@ -67,6 +68,21 @@ must be reachable with the configured account before migrations can run.
 Production must separately set `DJANGO_DEBUG=False`, a unique
 `DJANGO_SECRET_KEY`, explicit `DJANGO_ALLOWED_HOSTS`, and the required HTTPS
 settings.
+
+## PostgreSQL
+
+Set `DATABASE_URL` to the PostgreSQL connection URL supplied by the hosting
+provider. When it is present, it takes precedence over `DB_ENGINE` and the
+individual MySQL variables. For example, a local development URL can be:
+
+```dotenv
+DATABASE_URL=postgresql://localhost:5432/imovexa
+```
+
+For hosted deployments, keep the full URL (including its credentials) in the
+provider's environment-variable/secret settings, not in source control. The
+Render deployment build runs `python manage.py migrate` after installing
+dependencies and collecting static files.
 
 ## Location coordinate validation boundary
 
