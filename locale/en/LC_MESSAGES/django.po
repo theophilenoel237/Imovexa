@@ -47,3 +47,27 @@ msgstr "Sign Out"
 
 msgid "Become a Coordinator"
 msgstr "Become a Coordinator"
+
+msgid "OR"
+msgstr "OR"
+
+msgid "Continue with Google"
+msgstr "Continue with Google"
+
+msgid "Register with Google"
+msgstr "Register with Google"
+
+msgid "Google sign-in requires a verified email address."
+msgstr "Google sign-in requires a verified email address."
+
+msgid "An Imovexa account already uses this email address. Sign in with that account first."
+msgstr "An Imovexa account already uses this email address. Sign in with that account first."
+
+msgid "This Google account could not be linked safely. Please contact support."
+msgstr "This Google account could not be linked safely. Please contact support."
+
+msgid "Google sign-in could not create an account. If you already have an Imovexa account, sign in to it or contact support."
+msgstr "Google sign-in could not create an account. If you already have an Imovexa account, sign in to it or contact support."
+
+msgid "Google sign-in is not configured on this server yet."
+msgstr "Google sign-in is not configured on this server yet."

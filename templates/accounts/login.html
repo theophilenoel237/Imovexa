@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load i18n socialaccount static %}
 
 {% block title %}{% trans "Sign In" %} - Imovexa{% endblock %}
 
@@ -40,6 +40,20 @@
 
           <button type="submit" class="btn btn-primary w-100 py-2 fw-bold shadow-sm mb-3">
             <i class="bi bi-box-arrow-in-right me-1"></i> {% trans "Sign In" %}
+          </button>
+        </form>
+
+        <div class="d-flex align-items-center gap-3 text-muted small mb-3">
+          <hr class="flex-grow-1 my-0">
+          <span>{% trans "OR" %}</span>
+          <hr class="flex-grow-1 my-0">
+        </div>
+        <form method="post" action="{% if google_oauth_enabled %}{% provider_login_url 'google' %}{% else %}{% url 'accounts:google_not_configured' %}{% endif %}">
+          {% csrf_token %}
+          <input type="hidden" name="source" value="login">
+          <button type="submit" class="btn google-signin-button w-100 d-flex justify-content-center align-items-center gap-2 mb-3">
+            <img src="{% static 'img/google-g.svg' %}" alt="" aria-hidden="true">
+            <span>{% trans "Continue with Google" %}</span>
           </button>
         </form>
 

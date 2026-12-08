@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load i18n socialaccount static %}
 
 {% block title %}{% trans "Register as Coordinator" %} - Imovexa{% endblock %}
 
@@ -26,7 +26,7 @@
           </div>
         </div>
 
-        <form method="post" enctype="multipart/form-data">
+        <form id="coordinator-registration-form" method="post" enctype="multipart/form-data">
           {% csrf_token %}
 
           {% if form.non_field_errors %}
@@ -88,11 +88,25 @@
               {% if form.confirm_password.errors %}<div class="text-danger small">{{ form.confirm_password.errors }}</div>{% endif %}
             </div>
           </div>
+        </form>
 
-          <button type="submit" class="btn btn-primary w-100 py-2 fw-bold shadow-sm mb-3">
-            <i class="bi bi-person-plus-fill me-1"></i> {% trans "Create Coordinator Account" %}
+        <div class="d-flex align-items-center gap-3 text-muted small mb-3">
+          <hr class="flex-grow-1 my-0">
+          <span>{% trans "OR" %}</span>
+          <hr class="flex-grow-1 my-0">
+        </div>
+        <form method="post" action="{% if google_oauth_enabled %}{% provider_login_url 'google' %}{% else %}{% url 'accounts:google_not_configured' %}{% endif %}">
+          {% csrf_token %}
+          <input type="hidden" name="source" value="register">
+          <button type="submit" class="btn google-signin-button w-100 d-flex justify-content-center align-items-center gap-2 mb-3">
+            <img src="{% static 'img/google-g.svg' %}" alt="" aria-hidden="true">
+            <span>{% trans "Continue with Google" %}</span>
           </button>
         </form>
+
+        <button type="submit" form="coordinator-registration-form" class="btn btn-primary w-100 py-2 fw-bold shadow-sm mb-3">
+          <i class="bi bi-person-plus-fill me-1"></i> {% trans "Create Coordinator Account" %}
+        </button>
 
         <div class="text-center border-top pt-3 text-muted small">
           {% trans "Already an approved coordinator?" %}<br>

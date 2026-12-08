@@ -2003,3 +2003,27 @@ msgstr "Aucune conversation avec un coordinateur pour le moment."
 
 msgid "Message Administrator"
 msgstr "Contacter l'Administrateur"
+
+msgid "OR"
+msgstr "OU"
+
+msgid "Continue with Google"
+msgstr "Continuer avec Google"
+
+msgid "Register with Google"
+msgstr "S'inscrire avec Google"
+
+msgid "Google sign-in requires a verified email address."
+msgstr "Google doit fournir une adresse e-mail vérifiée pour vous connecter."
+
+msgid "An Imovexa account already uses this email address. Sign in with that account first."
+msgstr "Un compte Imovexa utilise déjà cette adresse e-mail. Connectez-vous d'abord à ce compte."
+
+msgid "This Google account could not be linked safely. Please contact support."
+msgstr "Ce compte Google n'a pas pu être associé en toute sécurité. Veuillez contacter l'assistance."
+
+msgid "Google sign-in could not create an account. If you already have an Imovexa account, sign in to it or contact support."
+msgstr "Google n'a pas pu créer le compte. Si vous avez déjà un compte Imovexa, connectez-vous ou contactez l'assistance."
+
+msgid "Google sign-in is not configured on this server yet."
+msgstr "La connexion Google n'est pas encore configurée sur ce serveur."

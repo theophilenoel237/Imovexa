@@ -7,6 +7,7 @@ urlpatterns = [
     path('register/', views.register_coordinator_view, name='register'),
     path('approval-pending/', views.approval_pending_view, name='approval_pending'),
     path('inactive/', views.account_inactive_view, name='account_inactive'),
+    path('google/not-configured/', views.google_auth_not_configured_view, name='google_not_configured'),
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
     path('profile/', views.profile_view, name='profile'),

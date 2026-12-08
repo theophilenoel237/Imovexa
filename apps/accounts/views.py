@@ -72,7 +72,7 @@ def register_coordinator_view(request):
                 details=f"Coordinator {user.full_name} ({user.email}) registered and activated automatically.",
                 request=request
             )
-            login(request, user)
+            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             messages.success(
                 request,
                 _("Welcome, %(name)s! Your coordinator account has been created and activated.") % {'name': user.full_name}
@@ -81,7 +81,10 @@ def register_coordinator_view(request):
     else:
         form = CoordinatorRegistrationForm()
 
-    return render(request, 'accounts/register.html', {'form': form})
+    return render(request, 'accounts/register.html', {
+        'form': form,
+        'google_oauth_enabled': settings.GOOGLE_OAUTH_ENABLED,
+    })
 
 
 def approval_pending_view(request):
@@ -92,6 +95,18 @@ def approval_pending_view(request):
 def account_inactive_view(request):
     """Page displayed when an account is suspended or rejected."""
     return render(request, 'accounts/account_inactive.html')
+
+
+@require_POST
+def google_auth_not_configured_view(request):
+    """Provide a clear response when Google credentials are not configured."""
+    messages.error(
+        request,
+        _("Google sign-in is not configured on this server yet."),
+    )
+    if request.POST.get('source') == 'register':
+        return redirect('accounts:register')
+    return redirect('accounts:login')
 
 
 def login_view(request):
@@ -111,7 +126,10 @@ def login_view(request):
         form = LoginForm(request.POST)
         if is_rate_limited(attempt_key, 5) or is_rate_limited(ip_attempt_key, 10):
             form.add_error(None, _("Too many failed sign-in attempts. Please try again in 15 minutes."))
-            return render(request, 'accounts/login.html', {'form': form}, status=429)
+            return render(request, 'accounts/login.html', {
+                'form': form,
+                'google_oauth_enabled': settings.GOOGLE_OAUTH_ENABLED,
+            }, status=429)
 
         if form.is_valid():
             user = form.get_user()
@@ -149,7 +167,10 @@ def login_view(request):
     else:
         form = LoginForm()
 
-    return render(request, 'accounts/login.html', {'form': form})
+    return render(request, 'accounts/login.html', {
+        'form': form,
+        'google_oauth_enabled': settings.GOOGLE_OAUTH_ENABLED,
+    })
 
 
 @require_POST
